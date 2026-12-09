@@ -26,7 +26,10 @@ export function Modal({
     else element.setAttribute('open', '');
     element
       .querySelector<HTMLElement>('input:not([type="hidden"]), button')
-      ?.focus();
+      ?.focus({ preventScroll: true });
+    // O showModal do navegador também foca e rola; uma janela longa (como as
+    // novidades) deve abrir pelo título.
+    element.scrollTop = 0;
     return () => {
       if (typeof element.close === 'function' && element.open) element.close();
       if (opener?.isConnected) opener.focus();

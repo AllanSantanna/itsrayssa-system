@@ -146,7 +146,7 @@ base e passa. Localmente, a base padrão é `origin/main`; outra base:
   uma entrada anterior ou já tem alunos), depois que os dados foram carregados
   e só no Início: nunca interrompe um formulário.
 - Instalação nova registra a versão atual sem abrir.
-- Fecha por "Começar a usar" ou pelo Esc. A versão vista só é gravada ao fechar
+- Fecha por "Entendi" ou pelo Esc. A versão vista só é gravada ao fechar
   e nunca regride. Ela fica no `localStorage`, não contém dados de alunos e não
   entra no backup.
 

@@ -36,7 +36,7 @@ export function WhatsNewDialog({
         ))}
         <div className="form-actions">
           <ActionButton icon="check" onClick={onClose}>
-            Começar a usar
+            Entendi
           </ActionButton>
         </div>
       </div>

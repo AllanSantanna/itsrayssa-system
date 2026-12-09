@@ -110,7 +110,7 @@ describe('janela de novidades', () => {
     expect(dialog).toHaveTextContent('Recurso 1.0.0');
     expect(dialog).toHaveTextContent('08/12/2026');
     expect(readSeenRelease()).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Começar a usar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Entendi' }));
     expect(screen.getByText('Sem novidades')).toBeInTheDocument();
     expect(readSeenRelease()).toBe(first.id);
     unmount();
