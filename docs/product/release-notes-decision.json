@@ -1,0 +1,6 @@
+{
+  "decision": "covered-by-existing-release",
+  "release": "2026-12-08",
+  "reviewedAt": "2026-12-08",
+  "reason": "Ajuste de layout em monitores grandes logo após a publicação 1.0.0, cuja entrada já apresenta o sistema inteiro; uma nova janela de novidades não acrescentaria informação."
+}

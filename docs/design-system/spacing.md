@@ -15,18 +15,19 @@ Escala de 4 px em [tokens.css](../../src/shared/styles/tokens.css).
 
 ## Controles
 
-| Token                 | Valor   | Uso                                                  |
-| --------------------- | ------- | ---------------------------------------------------- |
-| `--control-height`    | 44 px   | Altura mínima de botões, campos e itens de navegação |
-| `--control-radius`    | 10 px   | Botões, campos, avisos                               |
-| `--control-padding-x` | 14 px   | Padding horizontal de campos                         |
-| `--action-width`      | 160 px  | Largura fixa do `ActionButton`                       |
-| `--radius-card`       | 16 px   | Cartões, indicadores e diálogos                      |
-| `--radius-pill`       | 999 px  | Selos, opções em pílula                              |
-| `--content-width`     | 1120 px | Largura máxima do conteúdo                           |
-| `--nav-width`         | 248 px  | Navegação lateral (a partir de 1024 px)              |
-| `--nav-height`        | 64 px   | Barra de navegação inferior (celular)                |
-| `--topbar-height`     | 60 px   | Barra superior (celular e tablet)                    |
+| Token                  | Valor   | Uso                                                  |
+| ---------------------- | ------- | ---------------------------------------------------- |
+| `--control-height`     | 44 px   | Altura mínima de botões, campos e itens de navegação |
+| `--control-radius`     | 10 px   | Botões, campos, avisos                               |
+| `--control-padding-x`  | 14 px   | Padding horizontal de campos                         |
+| `--action-width`       | 160 px  | Largura fixa do `ActionButton`                       |
+| `--radius-card`        | 16 px   | Cartões, indicadores e diálogos                      |
+| `--radius-pill`        | 999 px  | Selos, opções em pílula                              |
+| `--content-width`      | 1120 px | Largura máxima do conteúdo (e de `.page-narrow`)     |
+| `--content-width-wide` | 1440 px | Largura máxima do conteúdo a partir de 1600 px       |
+| `--nav-width`          | 248 px  | Navegação lateral (a partir de 1024 px)              |
+| `--nav-height`         | 64 px   | Barra de navegação inferior (celular)                |
+| `--topbar-height`      | 60 px   | Barra superior (celular e tablet)                    |
 
 Regras:
 

@@ -186,7 +186,7 @@ export function ReportFormPage({
   }
 
   return (
-    <>
+    <div className="page-narrow">
       <PageHeader
         title={current ? 'Editar aula' : 'Registrar aula'}
         description={
@@ -302,7 +302,7 @@ export function ReportFormPage({
           </p>
         </ConfirmDialog>
       )}
-    </>
+    </div>
   );
 }
 

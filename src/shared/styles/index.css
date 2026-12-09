@@ -236,8 +236,17 @@ a {
     margin-left: var(--nav-width);
     padding: var(--space-8) var(--space-10) var(--space-10);
   }
+  /* O conteúdo fica centralizado no espaço ao lado da navegação. */
   .app-main > * {
     max-width: var(--content-width);
+    margin-inline: auto;
+  }
+}
+@media (min-width: 1600px) {
+  /* Telas grandes (Full HD, 2K, 4K): o conteúdo cresce até 1440 px. Telas
+     de formulário e de leitura (.page-narrow) continuam em 1120 px. */
+  .app-main > :not(.page-narrow) {
+    max-width: var(--content-width-wide);
   }
 }
 
@@ -330,6 +339,11 @@ a {
 @media (min-width: 1280px) {
   .card-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1800px) {
+  .card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
