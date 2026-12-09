@@ -78,7 +78,10 @@ describe('navegação', () => {
     });
     expect(title).toHaveFocus();
     expect(window.location.pathname).toBe('/configuracoes');
-    expect(document.title).toBe('Configurações · ItsRayssa System');
+    // O título da aba muda num efeito, que pode rodar depois da tela.
+    await waitFor(() =>
+      expect(document.title).toBe('Configurações · ItsRayssa System'),
+    );
     expect(
       within(mainNav()).getByRole('link', { name: 'Configurações' }),
     ).toHaveAttribute('aria-current', 'page');
@@ -102,7 +105,9 @@ describe('navegação', () => {
         screen.getByRole('navigation', { name: 'Seções do aluno' }),
       ).getByRole('link', { name: 'Lições' }),
     ).toHaveAttribute('aria-current', 'page');
-    expect(document.title).toBe('Aluna Exemplo · ItsRayssa System');
+    await waitFor(() =>
+      expect(document.title).toBe('Aluna Exemplo · ItsRayssa System'),
+    );
   });
 
   it('caminho desconhecido volta ao Início', async () => {
