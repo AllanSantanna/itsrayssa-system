@@ -1,0 +1,258 @@
+import { describe, expect, it } from 'vitest';
+import {
+  billingMonths,
+  chargesForMonth,
+  chargesOfStudent,
+  invoicesToIssue,
+  monthTotals,
+  openCharges,
+} from '../modules/billing/model';
+import { groupByMaterial, lessonsDone } from '../modules/curriculum/model';
+import {
+  contractEnd,
+  contractState,
+  initials,
+  matchesSearch,
+  upcomingBirthdays,
+  whatsappUrl,
+} from '../modules/students/model';
+import { makeReport, makeStudent } from '../test/fixtures';
+import { createInitialData, isAppData, type AppData } from './appState';
+import {
+  addCurriculumLessons,
+  deleteCurriculumLesson,
+  deleteStudent,
+  recordPayment,
+  saveReport,
+  saveStudent,
+  setInvoiceIssued,
+} from './commands';
+
+const today = '2026-12-08';
+
+describe('aluno', () => {
+  it('calcula fim e situação do contrato', () => {
+    const student = makeStudent({
+      contractStart: '2026-09-01',
+      contractMonths: 6,
+    });
+    expect(contractEnd(student)).toBe('2027-02-28');
+    expect(contractState(student, today)).toEqual({
+      kind: 'active',
+      end: '2027-02-28',
+      daysLeft: 82,
+    });
+    expect(contractState(student, '2027-02-10').kind).toBe('ending');
+    expect(contractState(student, '2027-03-01')).toMatchObject({
+      kind: 'ended',
+      daysAgo: 1,
+    });
+    expect(contractState(student, '2026-08-01').kind).toBe('upcoming');
+  });
+
+  it('lista aniversários próximos só de alunos ativos', () => {
+    const students = [
+      makeStudent({ id: 'a', birthday: '2000-12-20' }),
+      makeStudent({ id: 'b', birthday: '1990-12-09' }),
+      makeStudent({ id: 'c', birthday: '1990-12-10', status: 'inactive' }),
+      makeStudent({ id: 'd', birthday: null }),
+      makeStudent({ id: 'e', birthday: '1990-03-01' }),
+    ];
+    expect(
+      upcomingBirthdays(students, today, 30).map((item) => item.student.id),
+    ).toEqual(['b', 'a']);
+  });
+
+  it('busca sem acento e por telefone', () => {
+    const student = makeStudent({
+      name: 'Júlia Exemplo',
+      phone: '(11) 98765-4321',
+    });
+    expect(matchesSearch(student, 'julia')).toBe(true);
+    expect(matchesSearch(student, '98765')).toBe(true);
+    expect(matchesSearch(student, 'pedro')).toBe(false);
+  });
+
+  it('gera iniciais e link do WhatsApp', () => {
+    expect(initials('ana maria souza')).toBe('AS');
+    expect(initials('Bia')).toBe('B');
+    expect(whatsappUrl('(11) 98765-4321')).toBe('https://wa.me/5511987654321');
+    expect(whatsappUrl('123')).toBeNull();
+  });
+});
+
+describe('mensalidades', () => {
+  const student = makeStudent({
+    contractStart: '2026-10-15',
+    contractMonths: 12,
+    paymentDay: 31,
+    monthlyFeeCents: 50000,
+  });
+
+  it('cobra do início do contrato até o mês atual', () => {
+    expect(billingMonths(student, today)).toEqual([
+      '2026-10',
+      '2026-11',
+      '2026-12',
+    ]);
+    expect(billingMonths({ ...student, status: 'inactive' }, today)).toEqual(
+      [],
+    );
+  });
+
+  it('para de cobrar quando o contrato termina', () => {
+    const short = makeStudent({
+      contractStart: '2026-09-01',
+      contractMonths: 2,
+    });
+    expect(billingMonths(short, today)).toEqual(['2026-09', '2026-10']);
+  });
+
+  it('classifica pago, pendente e atrasado, ajustando o vencimento ao mês', () => {
+    let data: AppData = saveStudent(createInitialData(), student);
+    data = recordPayment(data, {
+      studentId: student.id,
+      month: '2026-10',
+      amountCents: 45000,
+      paidOn: '2026-10-30',
+    });
+    const charges = chargesOfStudent(student, data.payments, today);
+    expect(
+      charges.map((charge) => [charge.month, charge.status, charge.dueDate]),
+    ).toEqual([
+      ['2026-12', 'pending', '2026-12-31'],
+      ['2026-11', 'late', '2026-11-30'],
+      ['2026-10', 'paid', '2026-10-31'],
+    ]);
+    expect(charges[2]!.amountCents).toBe(45000);
+    expect(openCharges(data.students, data.payments, today)).toHaveLength(2);
+    expect(
+      monthTotals(
+        chargesForMonth(data.students, data.payments, '2026-11', today),
+      ),
+    ).toEqual({
+      expectedCents: 50000,
+      receivedCents: 0,
+      openCents: 50000,
+      lateCount: 1,
+    });
+  });
+
+  it('lista notas fiscais a emitir até serem marcadas', () => {
+    const withInvoice = { ...student, needsInvoice: true };
+    let data = saveStudent(createInitialData(), withInvoice);
+    data = recordPayment(data, {
+      studentId: student.id,
+      month: '2026-12',
+      amountCents: 50000,
+      paidOn: '2026-12-05',
+    });
+    expect(invoicesToIssue(data.students, data.payments)).toHaveLength(1);
+    expect(
+      chargesForMonth(data.students, data.payments, '2026-12', today)[0]!
+        .invoicePending,
+    ).toBe(true);
+    data = setInvoiceIssued(data, data.payments[0]!.id, true);
+    expect(invoicesToIssue(data.students, data.payments)).toHaveLength(0);
+  });
+
+  it('registrar de novo o mesmo mês substitui, sem duplicar', () => {
+    let data = saveStudent(createInitialData(), student);
+    const payment = {
+      studentId: student.id,
+      month: '2026-12',
+      paidOn: '2026-12-05',
+    };
+    data = recordPayment(data, { ...payment, amountCents: 1 });
+    data = recordPayment(data, { ...payment, amountCents: 2 });
+    expect(data.payments).toHaveLength(1);
+    expect(data.payments[0]!.amountCents).toBe(2);
+  });
+});
+
+describe('lições', () => {
+  it('agrupa por material e conta lições feitas, sem cancelamentos', () => {
+    let data = saveStudent(createInitialData(), makeStudent());
+    data = addCurriculumLessons(data, 'Book 2', ['Lesson 1', 'Lesson 2']);
+    data = addCurriculumLessons(data, 'Book 1', ['Lesson 1']);
+    const groups = groupByMaterial(data.curriculum);
+    expect(groups.map((group) => group.material)).toEqual(['Book 1', 'Book 2']);
+    expect(groups[1]!.lessons.map((lesson) => lesson.order)).toEqual([1, 2]);
+
+    const [first, second] = groups[1]!.lessons;
+    data = saveReport(
+      data,
+      makeReport({ id: 'r1', curriculumIds: [first!.id], date: '2026-12-01' }),
+    );
+    data = saveReport(
+      data,
+      makeReport({
+        id: 'r2',
+        type: 'cancelled',
+        curriculumIds: [second!.id],
+      }),
+    );
+    const done = lessonsDone(data.reports, 'aluno-1');
+    expect(done.get(first!.id)).toEqual(['2026-12-01']);
+    expect(done.has(second!.id)).toBe(false);
+
+    data = deleteCurriculumLesson(data, first!.id);
+    expect(data.reports[0]!.curriculumIds).toEqual([]);
+    expect(isAppData(data)).toBe(true);
+  });
+});
+
+describe('estado', () => {
+  it('excluir aluno remove relatórios e pagamentos dele', () => {
+    let data = saveStudent(createInitialData(), makeStudent());
+    data = saveStudent(data, makeStudent({ id: 'outro', name: 'Outro Aluno' }));
+    data = saveReport(data, makeReport());
+    data = recordPayment(data, {
+      studentId: 'aluno-1',
+      month: '2026-12',
+      amountCents: 1,
+      paidOn: today,
+    });
+    data = deleteStudent(data, 'aluno-1');
+    expect(data.students.map((student) => student.id)).toEqual(['outro']);
+    expect(data.reports).toEqual([]);
+    expect(data.payments).toEqual([]);
+    expect(isAppData(data)).toBe(true);
+  });
+
+  it('recusa referências quebradas e pagamento duplicado no mês', () => {
+    const base = saveStudent(createInitialData(), makeStudent());
+    expect(isAppData(base)).toBe(true);
+    expect(
+      isAppData({
+        ...base,
+        reports: [makeReport({ studentId: 'nao-existe' })],
+      }),
+    ).toBe(false);
+    expect(
+      isAppData({
+        ...base,
+        reports: [makeReport({ curriculumIds: ['nao-existe'] })],
+      }),
+    ).toBe(false);
+    const payment = {
+      studentId: 'aluno-1',
+      month: '2026-12',
+      amountCents: 1,
+      paidOn: today,
+      invoiceIssued: false,
+    };
+    expect(
+      isAppData({
+        ...base,
+        payments: [
+          { ...payment, id: 'p1' },
+          { ...payment, id: 'p2' },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isAppData({ ...base, students: [makeStudent(), makeStudent()] }),
+    ).toBe(false);
+  });
+});

@@ -1,0 +1,71 @@
+# Visão do produto
+
+## Objetivo
+
+Dar à professora um lugar único para acompanhar alunos, aulas e mensalidades,
+com o mínimo de digitação: registrar uma aula logo depois dela, pelo celular, e
+abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos).
+
+## Decisões registradas
+
+| Data       | Decisão                                                                                  | Motivo                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 08/12/2026 | Dados só no aparelho (IndexedDB), sem servidor nem login                                 | Simplicidade e custo zero na primeira versão. Sincronização fica para o futuro |
+| 08/12/2026 | Backup manual por arquivo, com lembrete no Início                                        | Reduz o risco de perda e permite trocar de aparelho                            |
+| 08/12/2026 | Lições vêm de um catálogo cadastrado pela professora                                     | Permite saber quais lições cada aluno já fez                                   |
+| 08/12/2026 | Mensalidade controlada mês a mês (pago, pendente, NF emitida)                            | Pendências aparecem no Início                                                  |
+| 08/12/2026 | Identidade visual própria e moderna, com temas claro e escuro e botão de troca           | Pedido da professora; uso diário em qualquer luz                               |
+| 08/12/2026 | Cadastro também pode ser preenchido pelo PDF do contrato, mantendo o manual              | Pedido da professora; menos digitação                                          |
+| 08/12/2026 | Datas usam calendário próprio com o visual do sistema (substitui o seletor do navegador) | Pedido da professora; mesmo visual em todos os aparelhos e nos dois temas      |
+| 08/12/2026 | Telefone formatado enquanto digita: (11) 91234-5678                                      | Pedido da professora; evita números soltos                                     |
+| 08/12/2026 | Escolha em listas longas (aluno) usa a lista nativa do aparelho                          | No celular, é a mais rápida e acessível                                        |
+
+## O que o sistema faz
+
+| Área       | Funcionalidades                                                                                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Início     | Saudação, números do mês, mensalidades em aberto, aniversários nos próximos 30 dias, contratos para renovar, NF a emitir, últimas aulas e lembrete de backup                                        |
+| Alunos     | Cadastro manual ou importado do contrato em PDF (nome, telefone, e-mail, aniversário, início e duração do contrato, dia do pagamento, mensalidade, NF, caderno online, observações), busca e filtro |
+| Ficha      | Resumo com atalhos de WhatsApp, ligação e e-mail; abas de aulas, lições feitas e financeiro                                                                                                         |
+| Aulas      | Relatório com tipo (aula normal, reposição, cancelamento), o que vimos, lições do catálogo, desempenho, português em aula, homework, tarefa, caderno e notas                                        |
+| Lições     | Catálogo por material (várias lições de uma vez, uma por linha) e progresso de cada aluno, com a próxima lição sugerida                                                                             |
+| Financeiro | Mensalidades do mês calculadas pelo contrato, registro de pagamento, atrasos de meses anteriores e notas fiscais a emitir                                                                           |
+| Ajustes    | Backup, restauração e proteção do armazenamento; tema claro ou escuro                                                                                                                               |
+
+### Interpretações a confirmar com a professora (hipóteses)
+
+- “Tarefa de casa” é o que foi passado na aula; “homework” é se o aluno fez a
+  tarefa da aula anterior (Fez, Fez em parte, Não fez, Não havia).
+- Desempenho em 5 níveis (Precisa de atenção a Excelente) e português em aula em
+  4 níveis (Nenhum a Muito).
+- A mensalidade vence todo mês no dia informado, do mês de início até o mês do
+  fim do contrato; aluno inativo não gera mensalidade nova.
+- Aula cancelada guarda só o motivo e não conta como aula dada nem como lição
+  feita.
+
+## Dados pessoais
+
+O sistema guarda dados pessoais de alunos (nome, contato, e-mail, aniversário,
+pagamentos). Compromissos desta base:
+
+- Os dados ficam no aparelho e não são enviados a nenhum serviço.
+- O arquivo de backup contém todos os dados e deve ser guardado em local privado.
+- Testes, exemplos e capturas usam apenas dados fictícios.
+- A importação de contrato lê o PDF só no aparelho e não guarda o arquivo.
+  Reconhece apenas os campos do cadastro (nome, e-mail, telefone, aniversário,
+  início, duração, dia do pagamento e mensalidade); CPF, RG e endereço nunca são
+  lidos. Valores ambíguos ficam em branco para a professora preencher.
+- Excluir um aluno apaga também seus relatórios e pagamentos (com confirmação).
+- Pendência: exportar os dados de um aluno específico.
+
+## Pendências e melhorias futuras
+
+| Item                                                             | Situação                                            |
+| ---------------------------------------------------------------- | --------------------------------------------------- |
+| Sincronização entre aparelhos (nuvem com login)                  | Futuro, por decisão de 08/12/2026                   |
+| Nome definitivo do sistema ("ItsRayssa System" é provisório)     | A confirmar                                         |
+| Hospedagem da publicação (GitHub Pages ou outra)                 | A definir antes da primeira publicação              |
+| PIN de acesso ao abrir o sistema                                 | Proposta                                            |
+| Ajustar a importação de contrato ao modelo usado pela professora | Aguarda o modelo (em branco ou com dados fictícios) |
+| Ler contrato escaneado (imagem), com reconhecimento de texto     | Proposta                                            |
+| Backup protegido por senha                                       | Proposta                                            |
