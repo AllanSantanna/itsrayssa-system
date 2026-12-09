@@ -24,7 +24,7 @@ export function SettingsPage({
   const [showNews, setShowNews] = useState(false);
   const latest = releases.at(-1);
   return (
-    <>
+    <div className="page-narrow">
       <PageHeader
         title="Configurações"
         description="Backup e proteção dos dados guardados neste aparelho."
@@ -77,6 +77,6 @@ export function SettingsPage({
       {showNews && latest && (
         <WhatsNewDialog release={latest} onClose={() => setShowNews(false)} />
       )}
-    </>
+    </div>
   );
 }
