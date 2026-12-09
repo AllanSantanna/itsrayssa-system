@@ -1,0 +1,68 @@
+name: GitHub Pages
+
+# Publica o site estático em https://allansantanna.github.io/itsrayssa-system/.
+# Pull requests apenas compilam e verificam o build; somente a main publica.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Permissões mínimas por padrão; o job de deploy recebe só o necessário.
+# Actions fixadas por SHA (versão no comentário), como em quality.yml.
+permissions:
+  contents: read
+
+# Um deploy por vez; um deploy em andamento não é cancelado no meio.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # Histórico completo para comparar com a versão publicada anterior.
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run format:check
+      # Somente na publicação (push na main): compara com o commit publicado
+      # antes deste push e exige decisão sobre as Novidades da versão. Não
+      # roda em pull requests nem altera o catálogo (docs/product/release-notes.md).
+      - name: Verificar Novidades da versão
+        if: github.event_name == 'push'
+        env:
+          RELEASE_NOTES_BASE: ${{ github.event.before }}
+        run: npm run release-notes:check
+      # Sem .env e sem secrets: o build não recebe credenciais. Os dados da
+      # professora ficam só no aparelho dela; nada é enviado ao GitHub.
+      - run: npm run build:pages
+      - name: Verificar build publicado
+        run: npm run check:pages
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist-pages
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
