@@ -19,6 +19,8 @@ import { NavigationContext } from './navigation';
 import { APP_NAME, pathOf, SECTIONS, sectionOf, type Route } from './routes';
 import { useAppState, type Commit, type SaveProblem } from './useAppState';
 import { useRouter } from './useRouter';
+import { useWhatsNew } from './whats-new/useWhatsNew';
+import { WhatsNewDialog } from './whats-new/WhatsNewDialog';
 
 const browserRepository = createIndexedDbRepository(
   DATABASE_NAME,
@@ -114,6 +116,11 @@ export function App({
   const { route, navigate, flash, dismissFlash } = useRouter();
   const navigation = useMemo(() => ({ route, navigate }), [route, navigate]);
   const data = hydration.status === 'ready' ? hydration.data : null;
+  const whatsNew = useWhatsNew({
+    ready: data !== null,
+    hasData: (data?.students.length ?? 0) > 0,
+    onHome: route.name === 'home',
+  });
 
   useEffect(() => {
     document.title = titleOf(route, data);
@@ -190,6 +197,9 @@ export function App({
         )}
         {content}
       </main>
+      {whatsNew.release && (
+        <WhatsNewDialog release={whatsNew.release} onClose={whatsNew.close} />
+      )}
     </NavigationContext>
   );
 }

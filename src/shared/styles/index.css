@@ -1269,6 +1269,29 @@ textarea.control {
   min-height: 36px;
 }
 
+/* ================= Novidades da versão ================= */
+.whats-new {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.whats-new__group {
+  margin-bottom: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.whats-new__item {
+  align-items: flex-start;
+}
+.whats-new__text {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
 /* ================= Complementos ================= */
 .sidebar__footer {
   display: flex;

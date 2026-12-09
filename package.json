@@ -20,6 +20,7 @@
     "build": "tsc --noEmit && vite build",
     "build:pages": "tsc --noEmit && vite build --mode pages",
     "check:pages": "node scripts/check-pages-build.mjs dist-pages",
+    "release-notes:check": "node scripts/check-release-notes.mjs",
     "check": "npm run standards:check && npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {

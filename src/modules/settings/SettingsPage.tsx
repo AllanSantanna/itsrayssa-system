@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import type { AppData } from '../../app/appState';
+import { releases } from '../../app/whats-new/releases';
+import { WhatsNewDialog } from '../../app/whats-new/WhatsNewDialog';
+import { Button } from '../../shared/components/Button';
 import { ActionButton } from '../../shared/components/ActionButton';
 import { Notice } from '../../shared/components/Notice';
 import { PageHeader } from '../../shared/components/PageHeader';
@@ -17,6 +21,8 @@ export function SettingsPage({
   replaceAll: (data: AppData) => Promise<boolean>;
 }) {
   const backup = useBackupExport(commit);
+  const [showNews, setShowNews] = useState(false);
+  const latest = releases.at(-1);
   return (
     <>
       <PageHeader
@@ -56,7 +62,21 @@ export function SettingsPage({
           <h2 id="protection-title">Proteção do armazenamento</h2>
           <StorageProtection />
         </section>
+        <section className="card" aria-labelledby="about-title">
+          <h2 id="about-title">Sobre o sistema</h2>
+          <p>Versão {__APP_VERSION__}</p>
+          {latest && (
+            <div className="card__actions">
+              <Button icon="sparkle" onClick={() => setShowNews(true)}>
+                Ver novidades
+              </Button>
+            </div>
+          )}
+        </section>
       </div>
+      {showNews && latest && (
+        <WhatsNewDialog release={latest} onClose={() => setShowNews(false)} />
+      )}
     </>
   );
 }
