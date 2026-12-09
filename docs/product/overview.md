@@ -60,12 +60,12 @@ pagamentos). Compromissos desta base:
 
 ## Pendências e melhorias futuras
 
-| Item                                                             | Situação                                            |
-| ---------------------------------------------------------------- | --------------------------------------------------- |
-| Sincronização entre aparelhos (nuvem com login)                  | Futuro, por decisão de 08/12/2026                   |
-| Nome definitivo do sistema ("ItsRayssa System" é provisório)     | A confirmar                                         |
-| Hospedagem da publicação (GitHub Pages ou outra)                 | A definir antes da primeira publicação              |
-| PIN de acesso ao abrir o sistema                                 | Proposta                                            |
-| Ajustar a importação de contrato ao modelo usado pela professora | Aguarda o modelo (em branco ou com dados fictícios) |
-| Ler contrato escaneado (imagem), com reconhecimento de texto     | Proposta                                            |
-| Backup protegido por senha                                       | Proposta                                            |
+| Item                                                             | Situação                                                                                                               |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Sincronização entre aparelhos (nuvem com login)                  | Futuro, por decisão de 08/12/2026                                                                                      |
+| Nome definitivo do sistema ("ItsRayssa System" é provisório)     | A confirmar                                                                                                            |
+| Hospedagem da publicação                                         | GitHub Pages em repositório público, por decisão de 08/12/2026 (o código é público; os dados continuam só no aparelho) |
+| PIN de acesso ao abrir o sistema                                 | Proposta                                                                                                               |
+| Ajustar a importação de contrato ao modelo usado pela professora | Aguarda o modelo (em branco ou com dados fictícios)                                                                    |
+| Ler contrato escaneado (imagem), com reconhecimento de texto     | Proposta                                                                                                               |
+| Backup protegido por senha                                       | Proposta                                                                                                               |

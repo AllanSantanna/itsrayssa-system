@@ -10,15 +10,15 @@ do computador e pode ser instalado na tela inicial (PWA).
 
 ## Situação
 
-| Área                       | Situação                             |
-| -------------------------- | ------------------------------------ |
-| Fundação e persistência    | Implementada                         |
-| Alunos e ficha             | Implementada                         |
-| Aulas e lições             | Implementada                         |
-| Financeiro e Início        | Implementada                         |
-| Tema claro e escuro        | Implementado                         |
-| Importação de contrato PDF | Pedida; aguarda modelo de contrato   |
-| Publicação                 | Não publicado (hospedagem a definir) |
+| Área                       | Situação                                             |
+| -------------------------- | ---------------------------------------------------- |
+| Fundação e persistência    | Implementada                                         |
+| Alunos e ficha             | Implementada                                         |
+| Aulas e lições             | Implementada                                         |
+| Financeiro e Início        | Implementada                                         |
+| Tema claro e escuro        | Implementado                                         |
+| Importação de contrato PDF | Implementada; ajuste fino aguarda modelo de contrato |
+| Publicação                 | GitHub Pages, com versão e novidades                 |
 
 Detalhes em [visão do produto](docs/product/overview.md).
 
@@ -32,6 +32,13 @@ npm run dev        # http://127.0.0.1:5180
 npm run check      # padrões, tipos, lint, testes e build
 npm run format:check
 ```
+
+## Publicação
+
+O sistema é publicado no GitHub Pages em
+<https://allansantanna.github.io/itsrayssa-system/> a cada push na `main`, com
+versão SemVer e janela de Novidades da versão. Processo em
+[Novidades da versão](docs/product/release-notes.md).
 
 Antes de contribuir, leia [AGENTS.md](AGENTS.md) e o
 [índice da documentação](docs/README.md).

@@ -8,6 +8,7 @@ gravação, em [persistência](persistence.md). Convenções de código em
 ```text
 src/
   app/                 Composição, estado canônico, comandos, rotas e navegação
+    whats-new/         Catálogo e janela de Novidades da versão
   modules/             Telas e regras por domínio
     students/          Cadastro (manual ou por contrato PDF), lista e ficha
     lessons/           Relatório de aula e histórico
@@ -25,7 +26,7 @@ src/
     styles/            tokens.css (fonte única) e index.css
   test/                Configuração dos testes
 docs/                  Regras oficiais
-scripts/               Verificador de padrões e regra ESLint própria
+scripts/               Verificadores (padrões, build do Pages, novidades) e regra ESLint
 ```
 
 ## Fluxo de dados
