@@ -1,0 +1,449 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createBackupFile } from '../modules/settings/backupFile';
+import { createIndexedDbRepository } from '../shared/storage/indexedDbRepository';
+import type { StateRepository } from '../shared/storage/stateRepository';
+import { formatCents } from '../shared/money/money';
+import { makeStudent } from '../test/fixtures';
+import { App } from './App';
+import { appStateSchema, createInitialData, type AppData } from './appState';
+
+let counter = 0;
+function freshRepository() {
+  return createIndexedDbRepository(
+    `app-teste-${++counter}-${Math.random()}`,
+    appStateSchema,
+  );
+}
+
+async function seeded(data: Partial<AppData>) {
+  const repository = freshRepository();
+  await repository.save({ ...createInitialData(), ...data }, 0);
+  return repository;
+}
+
+async function renderApp(repository: StateRepository<AppData>, path = '/') {
+  window.history.replaceState(null, '', path);
+  render(<App repository={repository} />);
+  await screen.findByRole('heading', { level: 1 });
+}
+
+/** As duas navegações (lateral e inferior) existem no DOM; o CSS mostra uma. */
+const mainNav = () =>
+  screen.getAllByRole('navigation', { name: 'Principal' })[0]!;
+
+const greeting = /^(Bom dia|Boa tarde|Boa noite)!$/;
+
+let downloads: string[] = [];
+beforeEach(() => {
+  downloads = [];
+  // Mantém o URL real (validação de links) e simula só o download.
+  class TestURL extends URL {
+    static override createObjectURL = () => 'blob:teste';
+    static override revokeObjectURL = () => {};
+  }
+  vi.stubGlobal('URL', TestURL);
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    downloads.push(this.download);
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
+});
+
+describe('navegação', () => {
+  it('abre no Início e navega por URL, com foco no título', async () => {
+    await renderApp(freshRepository());
+    expect(
+      screen.getByRole('heading', { level: 1, name: greeting }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(mainNav()).getByRole('link', { name: 'Configurações' }),
+    );
+    const title = screen.getByRole('heading', {
+      level: 1,
+      name: 'Configurações',
+    });
+    expect(title).toHaveFocus();
+    expect(window.location.pathname).toBe('/configuracoes');
+    expect(document.title).toBe('Configurações · ItsRayssa System');
+    expect(
+      within(mainNav()).getByRole('link', { name: 'Configurações' }),
+    ).toHaveAttribute('aria-current', 'page');
+
+    act(() => {
+      window.history.back();
+    });
+    await screen.findByRole('heading', { level: 1, name: greeting });
+  });
+
+  it('aceita acesso direto à ficha do aluno', async () => {
+    await renderApp(
+      await seeded({ students: [makeStudent()] }),
+      '/alunos/aluno-1/licoes',
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Aluna Exemplo' }),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('navigation', { name: 'Seções do aluno' }),
+      ).getByRole('link', { name: 'Lições' }),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(document.title).toBe('Aluna Exemplo · ItsRayssa System');
+  });
+
+  it('caminho desconhecido volta ao Início', async () => {
+    await renderApp(freshRepository(), '/nao-existe');
+    expect(
+      screen.getByRole('heading', { level: 1, name: greeting }),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('aluno inexistente mostra aviso, sem quebrar', async () => {
+    await renderApp(freshRepository(), '/alunos/sumiu');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Aluno não encontrado' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('tema', () => {
+  it('alterna entre claro e escuro e lembra a escolha', async () => {
+    document.documentElement.dataset.theme = 'light';
+    await renderApp(freshRepository());
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Usar tema escuro' })[0]!,
+    );
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('itsrayssa-system:theme')).toBe('dark');
+    // Os dois botões (barra superior e lateral) acompanham a troca.
+    expect(
+      screen.getAllByRole('button', { name: 'Usar tema claro' }),
+    ).toHaveLength(2);
+  });
+});
+
+describe('fluxo da professora', () => {
+  it('cadastra aluno, registra aula com lição, vê o progresso e recebe a mensalidade', async () => {
+    const repository = await seeded({});
+    await renderApp(repository, '/licoes');
+
+    // 1. Catálogo de lições
+    fireEvent.change(screen.getByLabelText('Material'), {
+      target: { value: 'Book 1' },
+    });
+    fireEvent.change(screen.getByLabelText('Lições'), {
+      target: { value: 'Unit 1: Greetings\nUnit 2: Family\n' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '2 lições adicionadas em Book 1.',
+    );
+
+    // 2. Cadastro do aluno
+    fireEvent.click(within(mainNav()).getByRole('link', { name: 'Alunos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Novo aluno' }));
+    fireEvent.change(screen.getByLabelText('Nome do aluno'), {
+      target: { value: 'Aluno Teste' },
+    });
+    fireEvent.change(screen.getByLabelText('Valor da mensalidade'), {
+      target: { value: '40000' },
+    });
+    const phone = screen.getByLabelText('Telefone ou WhatsApp');
+    fireEvent.change(phone, { target: { value: '1191234' } });
+    expect(phone).toHaveValue('(11) 9123-4');
+    fireEvent.change(phone, { target: { value: '11912345678' } });
+    expect(phone).toHaveValue('(11) 91234-5678');
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /Precisa de nota fiscal/ }),
+    );
+    fireEvent.change(screen.getByLabelText('Link do caderno online'), {
+      target: { value: 'caderno sem https' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Informe um link completo',
+    );
+    fireEvent.change(screen.getByLabelText('Link do caderno online'), {
+      target: { value: 'https://caderno.exemplo.test/aluno' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Aluno Teste' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Aluno cadastrado.')).toBeInTheDocument();
+
+    // 3. Relatório de aula
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
+    await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
+    fireEvent.change(screen.getByLabelText('O que vimos'), {
+      target: { value: 'Greetings and introductions' },
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Unit 1/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Muito bom' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Pouco' }));
+    fireEvent.change(screen.getByLabelText('Tarefa de casa'), {
+      target: { value: 'Workbook page 4' },
+    });
+    // O link do caderno vem preenchido do cadastro do aluno.
+    expect(screen.getByLabelText('Link do caderno online')).toHaveValue(
+      'https://caderno.exemplo.test/aluno',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aula' }));
+    expect(await screen.findByText(/registrada\.$/)).toBeInTheDocument();
+    expect(screen.getByText('Greetings and introductions')).toBeInTheDocument();
+    expect(screen.getByText('Desempenho: Muito bom')).toBeInTheDocument();
+
+    // 4. Lições já feitas
+    const tabs = () =>
+      screen.getByRole('navigation', { name: 'Seções do aluno' });
+    fireEvent.click(within(tabs()).getByRole('link', { name: 'Lições' }));
+    expect(screen.getByText('1 de 2 lições')).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Progresso em Book 1' }),
+    ).toHaveAttribute('aria-valuenow', '1');
+
+    // 5. Mensalidade e nota fiscal
+    fireEvent.click(within(tabs()).getByRole('link', { name: 'Financeiro' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Registrar pagamento:/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { hidden: true });
+    expect(
+      within(dialog).getByLabelText('Valor recebido', { selector: 'input' }),
+    ).toHaveValue(formatCents(40000));
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await screen.findByText(/^Pagamento de Aluno Teste/),
+    ).toHaveTextContent('registrado');
+    expect(
+      screen.getByRole('checkbox', { name: /NF emitida/ }),
+    ).not.toBeChecked();
+
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students).toMatchObject([
+      {
+        phone: '(11) 91234-5678',
+        notebookUrl: 'https://caderno.exemplo.test/aluno',
+        needsInvoice: true,
+      },
+    ]);
+    expect(stored.data.reports[0]).toMatchObject({
+      topics: 'Greetings and introductions',
+      performance: '4',
+      portugueseUse: 'little',
+      homeworkAssigned: 'Workbook page 4',
+      curriculumIds: [stored.data.curriculum[0]!.id],
+    });
+    expect(stored.data.payments[0]).toMatchObject({
+      amountCents: 40000,
+      invoiceIssued: false,
+    });
+
+    // 6. A NF a emitir aparece no Início e some ao marcar como emitida.
+    fireEvent.click(within(mainNav()).getByRole('link', { name: 'Início' }));
+    const invoices = screen.getByRole('region', {
+      name: 'Notas fiscais a emitir',
+    });
+    fireEvent.click(
+      within(invoices).getByRole('checkbox', { name: /NF emitida/ }),
+    );
+    await waitFor(() =>
+      expect(
+        within(invoices).getByText('Nenhuma nota pendente.'),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it('recusa telefone incompleto', async () => {
+    await renderApp(await seeded({}), '/alunos/novo');
+    fireEvent.change(screen.getByLabelText('Nome do aluno'), {
+      target: { value: 'Aluno Teste' },
+    });
+    fireEvent.change(screen.getByLabelText('Telefone ou WhatsApp'), {
+      target: { value: '912345678' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Confira o telefone',
+    );
+    expect(screen.getByLabelText('Telefone ou WhatsApp')).toHaveFocus();
+  });
+
+  it('valida o cadastro e foca o campo com problema', async () => {
+    const repository = await seeded({});
+    await renderApp(repository, '/alunos/novo');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Preencha o nome do aluno.',
+    );
+    expect(screen.getByLabelText('Nome do aluno')).toHaveFocus();
+    expect(screen.getByLabelText('Nome do aluno')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(await repository.load()).toMatchObject({
+      data: { students: [] },
+    });
+  });
+
+  it('aula cancelada guarda só o motivo', async () => {
+    const repository = await seeded({ students: [makeStudent()] });
+    await renderApp(repository, '/alunos/aluno-1/aulas/nova');
+    fireEvent.click(screen.getByRole('radio', { name: 'Cancelamento' }));
+    fireEvent.change(screen.getByLabelText('Motivo e combinados'), {
+      target: { value: 'Aluno doente; repor na sexta.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aula' }));
+    expect(
+      await screen.findByText('Aluno doente; repor na sexta.'),
+    ).toBeInTheDocument();
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.reports[0]).toMatchObject({
+      type: 'cancelled',
+      topics: '',
+      performance: null,
+      notes: 'Aluno doente; repor na sexta.',
+    });
+  });
+});
+
+describe('backup', () => {
+  it('registra a data do backup só depois de gravar', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/configuracoes');
+    expect(screen.getByText(/Nenhum backup feito ainda/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fazer backup' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /Backup gerado: itsrayssa-backup-\d{4}-\d{2}-\d{2}\.json/,
+    );
+    expect(screen.getByText(/Último backup:/)).toBeInTheDocument();
+    expect(downloads).toHaveLength(1);
+    expect(await repository.load()).toMatchObject({
+      status: 'loaded',
+      data: { lastBackupAt: expect.any(String) },
+    });
+  });
+
+  it('o Início lembra do backup quando há alunos', async () => {
+    await renderApp(await seeded({ students: [makeStudent()] }));
+    expect(screen.getByText(/Nenhum backup feito ainda/)).toBeInTheDocument();
+  });
+
+  it('restaura um backup válido após confirmação', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/configuracoes');
+    const backup = createBackupFile(
+      {
+        ...createInitialData(),
+        students: [makeStudent()],
+        lastBackupAt: '2026-11-30T12:00:00.000Z',
+      },
+      new Date('2026-11-30T12:00:00.000Z'),
+    );
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    fireEvent.change(input, {
+      target: { files: [new File([backup], 'meu-backup.json')] },
+    });
+    const dialog = await screen.findByRole('dialog', { hidden: true });
+    expect(dialog).toHaveTextContent('meu-backup.json');
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: 'Restaurar backup',
+        hidden: true,
+      }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('restaurado');
+    expect(await repository.load()).toMatchObject({
+      data: {
+        students: [{ name: 'Aluna Exemplo' }],
+        lastBackupAt: '2026-11-30T12:00:00.000Z',
+      },
+    });
+  });
+
+  it('recusa arquivo que não é backup sem alterar nada', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/configuracoes');
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    fireEvent.change(input, {
+      target: { files: [new File(['{"kind":"outro"}'], 'x.json')] },
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'não é um backup do ItsRayssa System',
+    );
+    expect(await repository.load()).toEqual({ status: 'empty' });
+  });
+});
+
+describe('proteção dos dados', () => {
+  it('não substitui dados ilegíveis e oferece restaurar backup', async () => {
+    const repository: StateRepository<AppData> = {
+      ...freshRepository(),
+      load: async () => ({
+        status: 'protected',
+        reason: 'invalid',
+        revision: 5,
+      }),
+    };
+    const replace = vi.spyOn(repository, 'replace');
+    await renderApp(repository);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Dados protegidos' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: 'Principal' }),
+    ).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('informa armazenamento indisponível', async () => {
+    const repository: StateRepository<AppData> = {
+      ...freshRepository(),
+      load: async () => ({ status: 'unavailable' }),
+    };
+    await renderApp(repository);
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Armazenamento indisponível',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('avisa quando outra aba gravou antes e não altera a tela', async () => {
+    const repository: StateRepository<AppData> = {
+      ...freshRepository(),
+      save: async () => ({ status: 'conflict' }),
+    };
+    await renderApp(repository, '/configuracoes');
+    fireEvent.click(screen.getByRole('button', { name: 'Fazer backup' }));
+    await waitFor(() =>
+      expect(
+        screen.getByText(/alterados em outra aba ou janela/),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/Nenhum backup feito ainda/)).toBeInTheDocument();
+    expect(downloads).toHaveLength(0);
+  });
+});

@@ -60,6 +60,24 @@ explicitamente a mudança. Uma instrução explícita do responsável pelo proje
 prevalece sobre estas convenções. Divergências entre código e documentação
 devem ser apontadas e resolvidas no menor escopo possível.
 
+## Regra obrigatória: Novidades da versão e publicação
+
+O catálogo de Novidades da versão
+([releases.ts](src/app/whats-new/releases.ts)) só é atualizado na preparação
+de uma publicação no GitHub Pages, nunca durante o desenvolvimento de uma
+funcionalidade (exceto em tarefas sobre o próprio sistema de novidades). Cada
+push na `main` publica o site.
+
+Quando o responsável pedir publicação, merge ou deploy, mesmo sem citar as
+novidades: identificar a última versão publicada, comparar o que será
+publicado, definir a nova versão SemVer (`package.json` e
+`package-lock.json`), criar **uma** entrada no catálogo com textos curtos para
+a professora (ou registrar a decisão em
+`docs/product/release-notes-decision.json` quando nada for perceptível),
+executar `npm run release-notes:check` com as demais verificações e incluir
+tudo na mesma publicação. Guia completo:
+[Novidades da versão](docs/product/release-notes.md).
+
 ## Fluxo obrigatório de desenvolvimento e Git
 
 Detalhes e comandos no [guia de Git](docs/ai/git-workflow.md).

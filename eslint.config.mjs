@@ -6,7 +6,15 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import designSystem from './scripts/eslint/design-system.mjs';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'dev-dist/**', 'coverage/**', 'node_modules/**'] },
+  {
+    ignores: [
+      'dist/**',
+      'dist-pages/**',
+      'dev-dist/**',
+      'coverage/**',
+      'node_modules/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

@@ -8,6 +8,7 @@ export const requiredDocuments = [
   'README.md',
   'docs/README.md',
   'docs/product/overview.md',
+  'docs/product/release-notes.md',
   'docs/architecture/README.md',
   'docs/architecture/conventions.md',
   'docs/architecture/persistence.md',

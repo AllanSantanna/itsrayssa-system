@@ -13,6 +13,7 @@ propostas.
 | Nomes, tipos e organização do código       | [Convenções](architecture/conventions.md)              |
 | Fluxo de implementação e verificações      | [Regras de desenvolvimento](ai/development-rules.md)   |
 | Branches, commits e proteção da main       | [Fluxo de Git](ai/git-workflow.md)                     |
+| Publicar uma versão e escrever novidades   | [Novidades da versão](product/release-notes.md)        |
 | Encerrar uma implementação                 | [Checklist de funcionalidade](ai/feature-checklist.md) |
 | Revisar uma mudança                        | [Checklist de revisão](ai/review-checklist.md)         |
 
