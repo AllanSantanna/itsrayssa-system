@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
  * explícita: atualizar o catálogo ou declarar que não há novidade relevante.
  * Commits só de testes, documentação, scripts ou CI passam sem exigência.
  * Não avalia a qualidade dos textos: isso é revisão humana e
- * `releases.test.ts`. Guia: docs/product/release-notes.md.
+ * `releases.test.tsx`. Guia: docs/product/release-notes.md.
  */
 export const CATALOG_FILE = 'src/app/whats-new/releases.ts';
 export const DECISION_FILE = 'docs/product/release-notes-decision.json';
@@ -100,7 +100,7 @@ export function evaluateReleaseNotes({ changed, decisionRaw, catalogSource }) {
     return {
       ok: true,
       message:
-        'Novidades da versão: catálogo atualizado (conteúdo validado por releases.test.ts).',
+        'Novidades da versão: catálogo atualizado (conteúdo validado por releases.test.tsx).',
     };
   if (changed.includes(DECISION_FILE) && decisionRaw !== null)
     return {
