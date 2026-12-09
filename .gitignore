@@ -1,0 +1,27 @@
+# Dependências e saídas geradas
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Ambientes locais e credenciais (nunca versionar)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# Backups exportados pelo sistema contêm dados pessoais de alunos
+*backup*.json
+
+# Arquivos temporários e do sistema
+*.log
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
