@@ -82,6 +82,7 @@
   --radius-pill: 999px;
   --shadow-card: 0 1px 2px var(--color-shadow), 0 4px 12px var(--color-shadow);
   --content-width: 1120px;
+  --content-width-wide: 1440px;
   --nav-width: 248px;
   --nav-height: 64px;
   --topbar-height: 60px;
