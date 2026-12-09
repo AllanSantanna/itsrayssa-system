@@ -133,7 +133,7 @@ export function StudentFormPage({
     : 0;
 
   return (
-    <>
+    <div className="page-narrow">
       <PageHeader
         title={current ? 'Editar aluno' : 'Novo aluno'}
         description={current?.name}
@@ -322,7 +322,7 @@ export function StudentFormPage({
           </p>
         </ConfirmDialog>
       )}
-    </>
+    </div>
   );
 }
 
