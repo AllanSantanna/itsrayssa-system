@@ -1,0 +1,123 @@
+/*
+ * Tokens oficiais do ItsRayssa System. Única fonte de cores, espaçamentos,
+ * tipografia e medidas. Nenhum outro CSS declara cor literal
+ * (`npm run standards:check` verifica). Contraste dos dois temas em
+ * docs/design-system/colors.md.
+ *
+ * Tema claro em :root; tema escuro em :root[data-theme='dark'] (definido
+ * antes da primeira pintura pelo script de index.html).
+ */
+:root {
+  color-scheme: light;
+
+  /* Superfícies e texto */
+  --color-background: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef0f6;
+  --color-border: #e4e7ef;
+  --color-border-strong: #8b90a0;
+  --color-foreground: #111827;
+  --color-muted: #5b6173;
+
+  /* Ação principal */
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-primary-soft: #eef0ff;
+  --color-primary-text: #4338ca;
+  --color-on-primary: #ffffff;
+  --color-focus: #4f46e5;
+
+  /* Destaque do cartão de boas-vindas (texto branco sobre o gradiente) */
+  --color-hero-start: #4f46e5;
+  --color-hero-end: #7c3aed;
+  --color-on-hero: #ffffff;
+
+  /* Estados: sempre acompanhados de texto ou ícone */
+  --color-success: #047857;
+  --color-success-soft: #e7f6ee;
+  --color-warning: #9a5a06;
+  --color-warning-soft: #fff4e0;
+  --color-error: #c0262d;
+  --color-error-soft: #fdecec;
+  --color-accent: #be185d;
+  --color-accent-soft: #fdeaf3;
+
+  --color-backdrop: #0f172a80;
+  --color-shadow: #0f172a14;
+
+  /* Espaçamento: escala de 4 px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Tipografia */
+  --font-sans:
+    'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial,
+    sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --tracking-tight: -0.02em;
+
+  /* Controles e superfícies */
+  --control-height: 44px;
+  --control-radius: 10px;
+  --control-padding-x: 14px;
+  --action-width: 160px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px var(--color-shadow), 0 4px 12px var(--color-shadow);
+  --content-width: 1120px;
+  --nav-width: 248px;
+  --nav-height: 64px;
+  --topbar-height: 60px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-background: #0c0e14;
+  --color-surface: #151823;
+  --color-surface-muted: #1d2130;
+  --color-border: #262b3b;
+  --color-border-strong: #6b7186;
+  --color-foreground: #eef0f6;
+  --color-muted: #a2a8ba;
+
+  --color-primary: #818cf8;
+  --color-primary-hover: #a5b4fc;
+  --color-primary-soft: #232650;
+  --color-primary-text: #a5b4fc;
+  --color-on-primary: #0c0e14;
+  --color-focus: #a5b4fc;
+
+  --color-hero-start: #4338ca;
+  --color-hero-end: #6d28d9;
+  --color-on-hero: #ffffff;
+
+  --color-success: #4ade80;
+  --color-success-soft: #11291f;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #2e2210;
+  --color-error: #f87171;
+  --color-error-soft: #331517;
+  --color-accent: #f472b6;
+  --color-accent-soft: #331427;
+
+  --color-backdrop: #000000a6;
+  --color-shadow: #00000066;
+}

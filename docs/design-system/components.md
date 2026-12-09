@@ -1,0 +1,119 @@
+# Catálogo de componentes
+
+Todos em [src/shared/components](../../src/shared/components) e
+[src/shared/forms](../../src/shared/forms), com testes em
+[components.test.tsx](../../src/shared/components/components.test.tsx). Links
+internos usam `AppLink` ([src/app/AppLink.tsx](../../src/app/AppLink.tsx)).
+
+## Ações
+
+| Necessidade                         | Componente                                                       | Observações                                                      |
+| ----------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Ação principal da tela ou do cartão | `ActionButton`                                                   | 160 × 44 px; `type="button"` por padrão; sem `className`/`style` |
+| Ação alternativa                    | `Button` (`variant="secondary"`)                                 | Borda forte, fundo da superfície                                 |
+| Ação irreversível                   | `Button` (`variant="danger"`)                                    | Sempre dentro de `ConfirmDialog`                                 |
+| Ação discreta                       | `Button` (`variant="text"`)                                      | Ex.: Editar, Excluir em listas, Desfazer                         |
+| Link interno com visual de botão    | `AppLink` com `className="button button--text"` ou `--secondary` | Navega sem recarregar                                            |
+| Link externo com visual de botão    | `ButtonLink`                                                     | WhatsApp, telefone, e-mail, caderno; `http(s)` abre em nova aba  |
+| Botão só com ícone                  | `.icon-button` com `aria-label`                                  | Tema, navegação de mês                                           |
+| Confirmar exclusão ou substituição  | `ConfirmDialog`                                                  | Foco inicial em Cancelar, Esc cancela, foco volta ao gatilho     |
+| Formulário curto sobre a tela       | `Modal`                                                          | Registrar pagamento, editar lição                                |
+| Trocar tema claro/escuro            | `ThemeToggle`                                                    | Já presente na barra superior e na lateral                       |
+
+Em listas com várias ações iguais, dê a cada botão um `aria-label` com o
+contexto (ex.: “Registrar pagamento: Ana, dezembro de 2026”).
+
+## Estrutura e conteúdo
+
+| Necessidade                                   | Componente ou classe                                    |
+| --------------------------------------------- | ------------------------------------------------------- |
+| Título da tela (h1, recebe o foco ao navegar) | `PageHeader` (com `back` e `actions`)                   |
+| Bloco com título (h2)                         | `<section className="card">` com `aria-labelledby`      |
+| Cabeçalho do cartão com ação ao lado          | `.card__header`                                         |
+| Indicadores numéricos                         | `StatCard` dentro de `<dl className="stat-grid">`       |
+| Selo de situação (Pago, Atrasado, Inativo)    | `Badge` (`tone` + texto; nunca só cor)                  |
+| Iniciais do aluno                             | `Avatar` (decorativo)                                   |
+| Lista com avatar, título, metadados e ações   | `ul.list` > `li.list-row` (`--wrap` no celular)         |
+| Nada para mostrar                             | `EmptyState` (explica e oferece o próximo passo)        |
+| Aviso de sucesso, atenção ou erro             | `Notice` (`tone`, `live` para anunciar)                 |
+| Progresso (lições feitas)                     | `ProgressBar` (`role="progressbar"` com nome)           |
+| Abas que mudam a URL                          | `<nav className="tabs">` com `AppLink` e `aria-current` |
+| Ícones                                        | `Icon` (decorativo; o texto ao lado nomeia a ação)      |
+
+Tons (`Tone`): `primary`, `success`, `warning`, `error`, `accent`, `neutral`,
+aplicados pelas classes `.tone-*` em selos, ícones e avatares.
+
+## Formulários
+
+`Form` lê o `FormData` em `onSubmit`. Leitores de
+[formReaders.ts](../../src/shared/forms/formReaders.ts) (`readRequiredText`,
+`readDate`, `readCents`, `readInteger`, `readOptionalUrl`) lançam `FieldError`;
+o `Form` marca o campo (`aria-invalid` e descrição do erro), foca nele e mostra a
+mensagem. `Field` liga rótulo, controle e dica. Agrupe campos em cartões com h2
+e use `.form-grid` (2 colunas a partir de 640 px; `.span-2` ocupa a linha).
+
+```tsx
+<Form label="Novo aluno" onSubmit={save}>
+  <Field label="Dia do pagamento" hint="Dia do mês em que vence.">
+    <NumberStepper
+      label="dia do pagamento"
+      name="paymentDay"
+      min={1}
+      max={31}
+    />
+  </Field>
+  <div className="form-actions">
+    <ActionButton type="submit">Salvar</ActionButton>
+  </div>
+</Form>
+```
+
+### Qual controle usar
+
+Escolha pelo **tipo do dado**, não pela aparência. O ESLint
+(`design-system/official-controls`) bloqueia `<select>` e `input type="date"`
+fora dos componentes oficiais, e `input type="number"` em qualquer lugar.
+
+| Dado                                                     | Controle oficial                                                     | Nunca use                                               |
+| -------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------- |
+| Data (aniversário, aula, pagamento, início)              | `DateInput` (calendário do sistema e digitação com máscara)          | Texto livre, `input type="date"` (seletor do navegador) |
+| Uma entre até 5 opções curtas (tipo de aula, desempenho) | `ChoiceGroup` (rádios em pílula, setas do teclado)                   | Botões soltos com estado próprio                        |
+| Uma entre muitas opções (escolher o aluno)               | `SelectInput`                                                        | `<select>` direto                                       |
+| Sim/não (precisa de NF, NF emitida, lição feita)         | `Checkbox`                                                           | Interruptor próprio                                     |
+| Quantidade inteira (dia do mês, meses de contrato)       | `NumberStepper`                                                      | `input type="number"`                                   |
+| Dinheiro (mensalidade, valor recebido)                   | `MoneyInput`                                                         | Campo numérico com centavos manuais                     |
+| Quantidade decimal                                       | Texto com `inputMode="decimal"` (aceita vírgula)                     | `input type="number"`                                   |
+| Telefone com DDD                                         | `PhoneInput` (formata enquanto digita; valide com `isCompletePhone`) | `TextInput` com números soltos                          |
+| Texto curto, e-mail, link                                | `TextInput` (`type` text, email ou url)                              | `input` sem `Field`                                     |
+| Texto longo (o que vimos, observações)                   | `TextArea`                                                           | `input` para anotações                                  |
+| Busca em lista                                           | `SearchInput`                                                        |                                                         |
+
+**Datas com calendário próprio (decisão de 08/12/2026, a pedido da
+professora):** o `DateInput` não usa o seletor do navegador, que muda de visual
+em cada aparelho. Ele tem o visual do sistema nos dois temas e aceita:
+
+- digitação direta, com máscara (`15031995` vira `15/03/1995`);
+- calendário pelo botão ao lado (ou Alt + seta para baixo no campo): setas mudam
+  o dia, Page Up/Down o mês, Shift + Page Up/Down o ano, Home/End o início e o
+  fim da semana, Enter escolhe e Esc fecha devolvendo o foco;
+- escolha rápida de ano e mês pelo título (útil para aniversários);
+- limites `min` e `max` (dias fora ficam desativados) e os atalhos Hoje e Limpar.
+
+O `FormData` recebe a data ISO num campo oculto; a data incompleta vai como foi
+digitada, para `readDate` recusar. No celular, o calendário abre centralizado.
+
+`SelectInput` continua com a lista nativa do aparelho, mais rápida para listas
+longas no celular. Mês sozinho (ex.: navegar no Financeiro) usa botões de mês
+anterior e próximo, sem campo.
+
+Se nenhum controle atender, **evolua o componente oficial** (nova prop) e
+documente nesta tabela. Não crie um campo paralelo nem desative a regra.
+
+### Seleção de arquivo
+
+Restaurar backup usa `input type="file"` visualmente oculto dentro de um
+`<label className="file-picker">`, com o rótulo no visual de `Button`
+secundário ([BackupImport](../../src/modules/settings/BackupImport.tsx) e
+[ContractImport](../../src/modules/students/contract/ContractImport.tsx)).
+Resultados aparecem num `Notice` com `live`, dizendo o que foi feito e o que
+falta.
