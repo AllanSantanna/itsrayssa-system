@@ -18,6 +18,8 @@
     "test:standards": "node --test scripts/*.test.mjs",
     "test": "npm run test:standards && vitest run",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
+    "check:pages": "node scripts/check-pages-build.mjs dist-pages",
     "check": "npm run standards:check && npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
