@@ -48,4 +48,88 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-export const releases: readonly Release[] = [];
+export const releases: readonly Release[] = [
+  {
+    id: '2026-12-08',
+    version: '1.0.0',
+    // Primeira publicação: apresenta o sistema inteiro.
+    groups: [
+      {
+        title: 'Alunos',
+        items: [
+          {
+            id: 'students',
+            title: 'Cadastro de alunos',
+            description:
+              'Guarde contato, contrato, dia do pagamento, mensalidade, nota fiscal e aniversário de cada aluno.',
+            icon: 'users',
+          },
+          {
+            id: 'contract-import',
+            title: 'Importar contrato em PDF',
+            description:
+              'Envie o contrato em PDF e o cadastro já vem preenchido para você conferir. O cadastro manual continua disponível.',
+            icon: 'file',
+          },
+        ],
+      },
+      {
+        title: 'Aulas',
+        items: [
+          {
+            id: 'lesson-reports',
+            title: 'Relatório de aula',
+            description:
+              'Registre aula normal, reposição ou cancelamento, com o que vimos, desempenho, tarefa de casa e observações.',
+            icon: 'edit',
+          },
+          {
+            id: 'lessons-progress',
+            title: 'Lições feitas por aluno',
+            description:
+              'Cadastre o catálogo de lições e veja quais cada aluno já fez e qual é a próxima.',
+            icon: 'book',
+          },
+        ],
+      },
+      {
+        title: 'Financeiro',
+        items: [
+          {
+            id: 'monthly-billing',
+            title: 'Mensalidades do mês',
+            description:
+              'Marque os pagamentos, veja quem está em aberto e quais notas fiscais faltam emitir.',
+            icon: 'wallet',
+          },
+        ],
+      },
+      {
+        title: 'Dia a dia',
+        items: [
+          {
+            id: 'home-overview',
+            title: 'Início com o que pede ação',
+            description:
+              'Mensalidades em aberto, aniversários, contratos para renovar e aulas recentes em um só lugar.',
+            icon: 'home',
+          },
+          {
+            id: 'local-backup',
+            title: 'Dados no aparelho e backup',
+            description:
+              'Tudo fica guardado só neste aparelho. Faça backup em arquivo para não perder nada e para trocar de aparelho.',
+            icon: 'shield',
+          },
+          {
+            id: 'theme',
+            title: 'Tema claro e escuro',
+            description:
+              'Escolha o tema no botão do topo. Sem escolha, o sistema acompanha o tema do aparelho.',
+            icon: 'moon',
+          },
+        ],
+      },
+    ],
+  },
+];
