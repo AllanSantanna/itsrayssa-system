@@ -1799,14 +1799,33 @@ textarea.control {
 .kiwi-art__tassel-end {
   fill: var(--color-kiwi-tassel);
 }
-.kiwi--walking .kiwi-art__leg {
+/* Movimentos (data-action do botão). O corpo gira e respira a partir dos
+ * pés (24, 40 no desenho), para as pernas continuarem no chão. Durações das
+ * ações no lugar iguais a ACTION_MS de KiwiMascot.tsx. */
+.kiwi-art__bird {
+  transform-box: view-box;
+  transform-origin: 24px 40px;
+  animation: kiwi-breathe 2.4s ease-in-out infinite;
+}
+.kiwi[data-action='walk'] .kiwi-art__leg {
   animation: kiwi-step 0.35s ease-in-out infinite alternate;
 }
-.kiwi--walking .kiwi-art__leg--back {
+.kiwi[data-action='walk'] .kiwi-art__leg--back {
   animation-direction: alternate-reverse;
 }
-.kiwi--walking .kiwi-art__bird {
+.kiwi[data-action='walk'] .kiwi-art__bird {
   animation: kiwi-bob 0.35s ease-in-out infinite alternate;
+}
+.kiwi[data-action='peck'] .kiwi-art__bird {
+  animation: kiwi-peck 0.55s ease-in-out 3;
+}
+.kiwi[data-action='hop'] .kiwi-art {
+  animation: kiwi-hop 0.4s ease-out 2;
+}
+@keyframes kiwi-breathe {
+  50% {
+    transform: scale(1.02, 0.97);
+  }
 }
 @keyframes kiwi-step {
   from {
@@ -1819,6 +1838,19 @@ textarea.control {
 @keyframes kiwi-bob {
   to {
     transform: translateY(-1px);
+  }
+}
+/* Inclina para a frente até o bico encostar no chão e volta. */
+@keyframes kiwi-peck {
+  40%,
+  55% {
+    transform: rotate(26deg);
+  }
+}
+/* O pulo move o desenho todo; a virada (scaleX) é mantida. */
+@keyframes kiwi-hop {
+  40% {
+    translate: 0 -8px;
   }
 }
 .kiwi__badge {

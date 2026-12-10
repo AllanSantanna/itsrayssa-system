@@ -1,7 +1,8 @@
 /**
  * Desenho do Kiwi, o mascote, inspirado no kiwi do logo Inglês com Rayssa.
  * Decorativo: quem o usa dá o nome acessível. Olha para a direita; as cores
- * vêm dos tokens `--color-kiwi-*` e as pernas se mexem com `.kiwi--walking`.
+ * vêm dos tokens `--color-kiwi-*` e os movimentos, do `data-action` do botão
+ * (ver index.css).
  */
 export function KiwiArt() {
   return (

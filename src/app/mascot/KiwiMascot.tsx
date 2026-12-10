@@ -22,32 +22,55 @@ export interface MascotNotice {
   to: Route;
 }
 
-/** Pausa entre as caminhadas: o Kiwi fica parado a maior parte do tempo. */
-const REST_MS = { min: 18_000, max: 30_000 };
+/** Pausa entre um comportamento e outro. */
+const REST_MS = { min: 3_000, max: 7_000 };
 /** Tempo para atravessar a faixa inteira (anda devagar). */
-const CROSSING_MS = 5_000;
+const CROSSING_MS = 6_000;
+/** Duração das ações no lugar (iguais às animações de index.css). */
+const ACTION_MS = { peck: 1_650, hop: 800, look: 1_200 } as const;
 
-interface Walk {
+/** O que o Kiwi está fazendo; `idle` é parado, respirando. */
+export type KiwiAction = 'idle' | 'walk' | 'peck' | 'look' | 'hop';
+
+interface Behavior {
   /** Posição na faixa, de 0 (esquerda) a 1 (direita). */
   x: number;
   facing: 'left' | 'right';
-  walking: boolean;
-  ms: number;
+  action: KiwiAction;
+  /** Duração da caminhada atual, para a transição da posição. */
+  walkMs: number;
 }
 
+/** Sorteia o próximo comportamento; sem espaço para andar, fica no lugar. */
+function nextAction(canWalk: boolean): Exclude<KiwiAction, 'idle'> {
+  const roll = Math.random();
+  if (canWalk && roll < 0.4) return 'walk';
+  const inPlace = canWalk ? (roll - 0.4) / 0.6 : roll;
+  if (inPlace < 0.5) return 'peck';
+  if (inPlace < 0.8) return 'look';
+  return 'hop';
+}
+
+const opposite = (facing: Behavior['facing']) =>
+  facing === 'left' ? 'right' : 'left';
+
 /**
- * Caminhada de tempos em tempos sobre a faixa. Parado quando o balão está
- * aberto, quando a aba não está visível ou quando o aparelho pede menos
- * movimento.
+ * Comportamentos de tempos em tempos: andar (só na faixa da lateral), bicar
+ * o chão, olhar para trás e pular. Fica parado com o balão aberto, com a aba
+ * escondida ou quando o aparelho pede menos movimento.
  */
-function useWalk(enabled: boolean, paused: boolean): Walk {
-  const [walk, setWalk] = useState<Walk>({
+function useKiwiBehavior(
+  enabled: boolean,
+  canWalk: boolean,
+  paused: boolean,
+): Behavior {
+  const [behavior, setBehavior] = useState<Behavior>({
     x: 0.1,
     facing: 'right',
-    walking: false,
-    ms: 0,
+    action: 'idle',
+    walkMs: 0,
   });
-  const xRef = useRef(walk.x);
+  const xRef = useRef(behavior.x);
   const pausedRef = useRef(paused);
   useEffect(() => {
     pausedRef.current = paused;
@@ -57,41 +80,65 @@ function useWalk(enabled: boolean, paused: boolean): Walk {
     if (!enabled) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     let timer = 0;
+    const settle = (
+      ms: number,
+      after: (current: Behavior) => Behavior = (current) => current,
+    ) => {
+      timer = window.setTimeout(() => {
+        setBehavior((current) => ({ ...after(current), action: 'idle' }));
+        rest();
+      }, ms);
+    };
     const rest = () => {
       const pause = REST_MS.min + Math.random() * (REST_MS.max - REST_MS.min);
       timer = window.setTimeout(step, pause);
     };
     const step = () => {
       if (pausedRef.current || document.hidden) return rest();
-      const from = xRef.current;
-      let to = Math.random();
-      // Caminhadas curtas demais parecem tremidas: anda ao menos um terço.
-      if (Math.abs(to - from) < 0.35)
-        to = from < 0.5 ? Math.min(1, from + 0.5) : Math.max(0, from - 0.5);
-      const ms = Math.round(Math.abs(to - from) * CROSSING_MS);
-      xRef.current = to;
-      setWalk({
-        x: to,
-        facing: to > from ? 'right' : 'left',
-        walking: true,
-        ms,
-      });
-      timer = window.setTimeout(() => {
-        setWalk((current) => ({ ...current, walking: false }));
-        rest();
-      }, ms);
+      const action = nextAction(canWalk);
+      if (action === 'walk') {
+        const from = xRef.current;
+        let to = Math.random();
+        // Caminhadas curtas demais parecem tremidas: anda ao menos um terço.
+        if (Math.abs(to - from) < 0.35)
+          to = from < 0.5 ? Math.min(1, from + 0.5) : Math.max(0, from - 0.5);
+        const walkMs = Math.round(Math.abs(to - from) * CROSSING_MS);
+        xRef.current = to;
+        setBehavior({
+          x: to,
+          facing: to > from ? 'right' : 'left',
+          action,
+          walkMs,
+        });
+        return settle(walkMs);
+      }
+      if (action === 'look') {
+        // Vira para o outro lado e, no fim, volta a olhar para a frente.
+        setBehavior((current) => ({
+          ...current,
+          facing: opposite(current.facing),
+          action,
+        }));
+        return settle(ACTION_MS.look, (current) => ({
+          ...current,
+          facing: opposite(current.facing),
+        }));
+      }
+      setBehavior((current) => ({ ...current, action }));
+      settle(ACTION_MS[action]);
     };
     rest();
     return () => window.clearTimeout(timer);
-  }, [enabled]);
+  }, [enabled, canWalk]);
 
-  return walk;
+  return behavior;
 }
 
 /**
  * Kiwi, o mascote: mostra as pendências (ex.: notas fiscais a emitir) num
- * balão ao clicar. `walk` anda sobre a faixa de tema da lateral; `compact`
- * fica parado na barra superior do celular. Não substitui os contadores da
+ * balão ao clicar. `walk` anda, bica o chão, olha e pula sobre a faixa de
+ * tema da lateral; `compact` faz o mesmo no lugar, na barra superior do
+ * celular. Não substitui os contadores da
  * navegação, que continuam sendo o aviso principal.
  */
 export function KiwiMascot({
@@ -106,7 +153,7 @@ export function KiwiMascot({
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const bubbleId = useId();
-  const walk = useWalk(visible && variant === 'walk', open);
+  const behavior = useKiwiBehavior(visible, variant === 'walk', open);
 
   useEffect(() => {
     if (!open) return;
@@ -144,13 +191,14 @@ export function KiwiMascot({
       <button
         ref={buttonRef}
         type="button"
-        className={`kiwi${walk.walking ? ' kiwi--walking' : ''}`}
-        data-facing={walk.facing}
+        className="kiwi"
+        data-action={behavior.action}
+        data-facing={behavior.facing}
         style={
           variant === 'walk'
             ? {
-                left: `calc(${walk.x} * (100% - var(--kiwi-width)))`,
-                transitionDuration: `${walk.ms}ms`,
+                left: `calc(${behavior.x} * (100% - var(--kiwi-width)))`,
+                transitionDuration: `${behavior.walkMs}ms`,
               }
             : undefined
         }

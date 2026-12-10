@@ -18,6 +18,7 @@ import {
 } from '../shared/dates/civilDate';
 import { formatCents } from '../shared/money/money';
 import { makeStudent } from '../test/fixtures';
+import { setMascotVisible } from './mascot/mascotPreference';
 import { App } from './App';
 import { appStateSchema, createInitialData, type AppData } from './appState';
 
@@ -184,6 +185,47 @@ describe('tema', () => {
       screen.queryByRole('region', { name: 'Avisos do Kiwi' }),
     ).not.toBeInTheDocument();
     expect(kiwi).toHaveFocus();
+  });
+
+  it('o Kiwi sai do repouso para andar e volta a parar', async () => {
+    // Sorteio fixo: anda de 0,1 até 0,6 da faixa (3 s), virado para a direita.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    await renderApp(freshRepository());
+    const kiwi = () => document.querySelector('.sidebar .kiwi')!;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      // Religa o Kiwi para os próximos passos usarem o relógio simulado.
+      act(() => setMascotVisible(false));
+      act(() => setMascotVisible(true));
+      expect(kiwi()).toHaveAttribute('data-action', 'idle');
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(kiwi()).toHaveAttribute('data-action', 'walk');
+      expect(kiwi()).toHaveAttribute('data-facing', 'right');
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(kiwi()).toHaveAttribute('data-action', 'idle');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('o Kiwi fica parado quando o aparelho pede menos movimento', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    await renderApp(freshRepository());
+    const kiwi = () => document.querySelector('.sidebar .kiwi')!;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      act(() => setMascotVisible(false));
+      act(() => setMascotVisible(true));
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(kiwi()).toHaveAttribute('data-action', 'idle');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('esconde e mostra o Kiwi pelas Configurações', async () => {

@@ -31,17 +31,20 @@ O Kiwi ([KiwiMascot.tsx](../../src/app/mascot/KiwiMascot.tsx)) é um atalho
 amigável para as pendências; os contadores da navegação continuam sendo o aviso
 principal.
 
-- **Onde:** na lateral (a partir de 1024 px) fica em pé sobre a faixa de tema e
-  dá uma caminhada curta a cada 18 a 30 segundos; na barra superior (celular e
-  tablet) fica parado, no tamanho que cabe na barra.
+- **Onde:** na lateral (a partir de 1024 px) fica em pé sobre a faixa de tema;
+  na barra superior (celular e tablet), no tamanho que cabe na barra.
+- **Movimentos:** respira o tempo todo e, a cada 3 a 7 segundos, sorteia uma
+  ação: andar pela faixa (só na lateral), bicar o chão três vezes, olhar para
+  trás ou dar dois pulinhos. As animações ficam em `index.css`
+  (`data-action` do botão) e as durações em `ACTION_MS` de `KiwiMascot.tsx`.
 - **Avisos:** vêm dos mesmos contadores da navegação (hoje, notas fiscais a
   emitir). Com pendência, mostra o número; ao clicar, abre um balão com cada
   aviso e o link para a tela que o resolve. Sem pendência: “Tudo em dia por
   aqui!”.
 - **Acessibilidade:** é um botão com nome (“Kiwi: 2 avisos”) e `aria-expanded`;
   Esc ou “Fechar” fecham o balão e devolvem o foco; clicar fora também fecha.
-  Para quem pede menos movimento no aparelho, ele não anda. Parado com o balão
-  aberto e quando a aba não está visível.
+  Para quem pede menos movimento no aparelho, ele fica parado (sem respirar,
+  andar nem bicar). Também para com o balão aberto e com a aba escondida.
 - **Preferência:** “Mostrar o Kiwi” em Configurações > Aparência, guardada no
   aparelho (`itsrayssa-system:mascot`); sem escolha salva, aparece.
 - Novos avisos entram pelos contadores da navegação (`navAlertsOf` em
