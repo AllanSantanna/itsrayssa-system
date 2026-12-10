@@ -2037,7 +2037,9 @@ textarea.control {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  /* Exceção documentada (docs/design-system/accessibility.md): o Kiwi com
+   * "Sempre animado", escolha explícita em Configurações > Aparência. */
+  *:not([data-motion='always'], [data-motion='always'] *),
   *::before,
   *::after {
     animation: none !important;

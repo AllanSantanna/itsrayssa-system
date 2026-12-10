@@ -44,9 +44,13 @@ principal.
 - **Acessibilidade:** é um botão com nome (“Kiwi: 2 avisos”) e `aria-expanded`;
   Esc ou “Fechar” fecham o balão e devolvem o foco; clicar fora também fecha.
   Para quem pede menos movimento no aparelho, ele fica parado (sem respirar,
-  andar nem bicar). Também para com o balão aberto e com a aba escondida.
-- **Preferência:** “Mostrar o Kiwi” em Configurações > Aparência, guardada no
-  aparelho (`itsrayssa-system:mascot`); sem escolha salva, aparece.
+  andar nem bicar), salvo se a pessoa escolher “Sempre animado” (ver
+  [acessibilidade](accessibility.md)). Também para com o balão aberto e com a
+  aba escondida.
+- **Preferências:** em Configurações > Aparência, “Mostrar o Kiwi”
+  (`itsrayssa-system:mascot`; sem escolha salva, aparece) e “Movimento do
+  Kiwi”: “Seguir o aparelho” (padrão) ou “Sempre animado”
+  (`itsrayssa-system:mascot-motion`). As duas ficam só no aparelho.
 - Novos avisos entram pelos contadores da navegação (`navAlertsOf` em
   [App.tsx](../../src/app/App.tsx)), não direto no Kiwi.
 

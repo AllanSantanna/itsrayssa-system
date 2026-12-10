@@ -228,6 +228,40 @@ describe('tema', () => {
     }
   });
 
+  it('com "Sempre animado", o Kiwi se mexe mesmo pedindo menos movimento', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    await renderApp(freshRepository(), '/configuracoes');
+    const kiwi = () => document.querySelector('.sidebar .kiwi')!;
+    const motion = screen.getByRole('group', { name: 'Movimento do Kiwi' });
+    expect(
+      within(motion).getByRole('radio', { name: 'Seguir o aparelho' }),
+    ).toBeChecked();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(
+        within(motion).getByRole('radio', { name: 'Sempre animado' }),
+      );
+      expect(localStorage.getItem('itsrayssa-system:mascot-motion')).toBe(
+        'always',
+      );
+      // O atributo libera as animações do Kiwi da regra de menos movimento.
+      expect(kiwi().closest('.kiwi-mascot')).toHaveAttribute(
+        'data-motion',
+        'always',
+      );
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(kiwi()).toHaveAttribute('data-action', 'walk');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('esconde e mostra o Kiwi pelas Configurações', async () => {
     await renderApp(freshRepository(), '/configuracoes');
     expect(

@@ -9,7 +9,12 @@ import { Button } from '../../shared/components/Button';
 import { AppLink } from '../AppLink';
 import type { Route } from '../routes';
 import { KiwiArt } from './KiwiArt';
-import { mascotVisible, subscribeMascot } from './mascotPreference';
+import {
+  mascotMotion,
+  mascotVisible,
+  subscribeMascot,
+  type MascotMotion,
+} from './mascotPreference';
 
 /** Um aviso do Kiwi, com o atalho para a tela que resolve a pendência. */
 export interface MascotNotice {
@@ -57,10 +62,12 @@ const opposite = (facing: Behavior['facing']) =>
 /**
  * Comportamentos de tempos em tempos: andar (só na faixa da lateral), bicar
  * o chão, olhar para trás e pular. Fica parado com o balão aberto, com a aba
- * escondida ou quando o aparelho pede menos movimento.
+ * escondida ou quando o aparelho pede menos movimento (salvo se a pessoa
+ * escolheu "Sempre animado", `motion` igual a `always`).
  */
 function useKiwiBehavior(
   enabled: boolean,
+  motion: MascotMotion,
   canWalk: boolean,
   paused: boolean,
 ): Behavior {
@@ -78,7 +85,11 @@ function useKiwiBehavior(
 
   useEffect(() => {
     if (!enabled) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      motion === 'device' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
     let timer = 0;
     const settle = (
       ms: number,
@@ -129,7 +140,7 @@ function useKiwiBehavior(
     };
     rest();
     return () => window.clearTimeout(timer);
-  }, [enabled, canWalk]);
+  }, [enabled, motion, canWalk]);
 
   return behavior;
 }
@@ -149,11 +160,12 @@ export function KiwiMascot({
   variant: 'walk' | 'compact';
 }) {
   const visible = useSyncExternalStore(subscribeMascot, mascotVisible);
+  const motion = useSyncExternalStore(subscribeMascot, mascotMotion);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const bubbleId = useId();
-  const behavior = useKiwiBehavior(visible, variant === 'walk', open);
+  const behavior = useKiwiBehavior(visible, motion, variant === 'walk', open);
 
   useEffect(() => {
     if (!open) return;
@@ -181,6 +193,8 @@ export function KiwiMascot({
     <div
       ref={rootRef}
       className={`kiwi-mascot kiwi-mascot--${variant}`}
+      // `always` libera as animações do Kiwi da regra de menos movimento.
+      data-motion={motion}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           event.stopPropagation();
