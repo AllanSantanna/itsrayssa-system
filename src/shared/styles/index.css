@@ -249,7 +249,7 @@ a {
     flex-direction: column;
     gap: var(--space-1);
   }
-  .sidebar a:not(.brand) {
+  .sidebar nav a {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -261,11 +261,11 @@ a {
     font-weight: var(--weight-medium);
     text-decoration: none;
   }
-  .sidebar a:not(.brand):hover {
+  .sidebar nav a:hover {
     background: var(--color-surface-muted);
     color: var(--color-foreground);
   }
-  .sidebar a[aria-current='page'] {
+  .sidebar nav a[aria-current='page'] {
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
     font-weight: var(--weight-semibold);
