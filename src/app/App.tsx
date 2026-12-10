@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, type ReactNode } from 'react';
 import { BillingPage } from '../modules/billing/BillingPage';
+import { invoicesToIssue } from '../modules/billing/model';
 import { CurriculumPage } from '../modules/curriculum/CurriculumPage';
 import { DashboardPage } from '../modules/dashboard/DashboardPage';
 import { ReportFormPage } from '../modules/lessons/ReportFormPage';
@@ -14,9 +15,16 @@ import { PageHeader } from '../shared/components/PageHeader';
 import { createIndexedDbRepository } from '../shared/storage/indexedDbRepository';
 import type { StateRepository } from '../shared/storage/stateRepository';
 import { appStateSchema, DATABASE_NAME, type AppData } from './appState';
-import { Navigation, TopBar } from './Navigation';
+import { Navigation, TopBar, type NavAlert } from './Navigation';
 import { NavigationContext } from './navigation';
-import { APP_NAME, pathOf, SECTIONS, sectionOf, type Route } from './routes';
+import {
+  APP_NAME,
+  pathOf,
+  SECTIONS,
+  sectionOf,
+  type Route,
+  type SectionId,
+} from './routes';
 import { useAppState, type Commit, type SaveProblem } from './useAppState';
 import { useRouter } from './useRouter';
 import { useWhatsNew } from './whats-new/useWhatsNew';
@@ -105,6 +113,20 @@ function screenOf(
   }
 }
 
+/** Pendências que aparecem como contador na navegação. */
+function navAlertsOf(data: AppData): Partial<Record<SectionId, NavAlert>> {
+  const invoices = invoicesToIssue(data.students, data.payments).length;
+  return {
+    billing: {
+      count: invoices,
+      label:
+        invoices === 1
+          ? '1 nota fiscal a emitir'
+          : `${invoices} notas fiscais a emitir`,
+    },
+  };
+}
+
 export function App({
   repository = browserRepository,
 }: {
@@ -180,7 +202,9 @@ export function App({
         Pular para o conteúdo
       </a>
       <TopBar />
-      {hydration.status === 'ready' && <Navigation />}
+      {hydration.status === 'ready' && (
+        <Navigation alerts={navAlertsOf(hydration.data)} />
+      )}
       <main id="conteudo" className="app-main" tabIndex={-1}>
         {saveProblem && <SaveProblemNotice problem={saveProblem} />}
         {flash && (

@@ -3,6 +3,8 @@ import {
   billingMonths,
   chargesForMonth,
   chargesOfStudent,
+  countByFilter,
+  filterCharges,
   invoicesToIssue,
   monthTotals,
   openCharges,
@@ -154,6 +156,55 @@ describe('mensalidades', () => {
     ).toBe(true);
     data = setInvoiceIssued(data, data.payments[0]!.id, true);
     expect(invoicesToIssue(data.students, data.payments)).toHaveLength(0);
+  });
+
+  it('filtra, busca e ordena mensalidades', () => {
+    const bea = makeStudent({
+      id: 'bea',
+      name: 'Bea Exemplo',
+      contractStart: '2026-12-01',
+      paymentDay: 5,
+    });
+    const ana = makeStudent({
+      id: 'ana',
+      name: 'Ana Exemplo',
+      contractStart: '2026-12-01',
+      paymentDay: 20,
+      needsInvoice: true,
+    });
+    let data = saveStudent(saveStudent(createInitialData(), bea), ana);
+    data = recordPayment(data, {
+      studentId: 'ana',
+      month: '2026-12',
+      amountCents: 1,
+      paidOn: '2026-12-01',
+    });
+    const charges = chargesForMonth(
+      data.students,
+      data.payments,
+      '2026-12',
+      today,
+    );
+    const ids = (items: readonly { student: { id: string } }[]) =>
+      items.map((item) => item.student.id);
+    expect(countByFilter(charges)).toEqual({
+      all: 2,
+      open: 1,
+      late: 1,
+      paid: 1,
+      invoice: 1,
+    });
+    expect(ids(filterCharges(charges, 'all', '', 'due'))).toEqual([
+      'bea',
+      'ana',
+    ]);
+    expect(ids(filterCharges(charges, 'all', '', 'name'))).toEqual([
+      'ana',
+      'bea',
+    ]);
+    expect(ids(filterCharges(charges, 'late', '', 'due'))).toEqual(['bea']);
+    expect(ids(filterCharges(charges, 'invoice', '', 'due'))).toEqual(['ana']);
+    expect(ids(filterCharges(charges, 'all', 'béa', 'due'))).toEqual(['bea']);
   });
 
   it('registrar de novo o mesmo mês substitui, sem duplicar', () => {

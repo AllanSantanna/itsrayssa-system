@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBackupFile } from '../modules/settings/backupFile';
 import { createIndexedDbRepository } from '../shared/storage/indexedDbRepository';
 import type { StateRepository } from '../shared/storage/stateRepository';
+import { monthOf, todayIso } from '../shared/dates/civilDate';
 import { formatCents } from '../shared/money/money';
 import { makeStudent } from '../test/fixtures';
 import { App } from './App';
@@ -328,6 +329,95 @@ describe('fluxo da professora', () => {
       performance: null,
       notes: 'Aluno doente; repor na sexta.',
     });
+  });
+});
+
+describe('financeiro', () => {
+  const month = monthOf(todayIso());
+  const students = [
+    makeStudent({
+      id: 'ana',
+      name: 'Ana Exemplo',
+      contractStart: `${month}-01`,
+      needsInvoice: true,
+    }),
+    makeStudent({
+      id: 'bea',
+      name: 'Bea Exemplo',
+      contractStart: `${month}-01`,
+    }),
+  ];
+  const payments = [
+    {
+      id: 'p1',
+      studentId: 'ana',
+      month,
+      amountCents: 40000,
+      paidOn: `${month}-01`,
+      invoiceIssued: false,
+    },
+  ];
+
+  it('filtra, busca e ordena as mensalidades do mês', async () => {
+    await renderApp(await seeded({ students, payments }), '/financeiro');
+    const region = screen.getByRole('region', { name: /^Mensalidades de/ });
+    const names = () =>
+      within(region)
+        .queryAllByRole('link')
+        .map((link) => link.textContent);
+    expect(names()).toEqual(['Ana Exemplo', 'Bea Exemplo']);
+
+    fireEvent.click(within(region).getByRole('radio', { name: 'Pagas (1)' }));
+    expect(names()).toEqual(['Ana Exemplo']);
+    fireEvent.click(
+      within(region).getByRole('radio', { name: 'A receber (1)' }),
+    );
+    expect(names()).toEqual(['Bea Exemplo']);
+    fireEvent.click(
+      within(region).getByRole('radio', { name: 'NF pendente (1)' }),
+    );
+    expect(names()).toEqual(['Ana Exemplo']);
+
+    fireEvent.click(within(region).getByRole('radio', { name: 'Todas (2)' }));
+    fireEvent.change(
+      within(region).getByRole('searchbox', {
+        name: 'Buscar aluno nas mensalidades',
+      }),
+      { target: { value: 'bea' } },
+    );
+    expect(names()).toEqual(['Bea Exemplo']);
+    fireEvent.change(
+      within(region).getByRole('searchbox', {
+        name: 'Buscar aluno nas mensalidades',
+      }),
+      { target: { value: 'ninguém' } },
+    );
+    expect(
+      within(region).getByText('Nenhuma mensalidade encontrada'),
+    ).toBeInTheDocument();
+  });
+
+  it('mostra as notas fiscais a emitir no menu e no Financeiro', async () => {
+    await renderApp(await seeded({ students, payments }), '/financeiro');
+    expect(
+      within(mainNav()).getByRole('link', {
+        name: 'Financeiro: 1 nota fiscal a emitir',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^1 nota fiscal a emitir/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver notas' }));
+    const invoices = screen.getByRole('region', {
+      name: 'Notas fiscais a emitir',
+    });
+    expect(invoices).toHaveFocus();
+    fireEvent.click(
+      within(invoices).getByRole('checkbox', { name: /NF emitida/ }),
+    );
+    await waitFor(() =>
+      expect(
+        within(mainNav()).getByRole('link', { name: 'Financeiro' }),
+      ).toBeInTheDocument(),
+    );
   });
 });
 

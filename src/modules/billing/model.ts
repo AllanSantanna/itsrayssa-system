@@ -10,7 +10,7 @@ import {
   isNonEmptyString,
   isRecord,
 } from '../../shared/validation';
-import { contractEnd, type Student } from '../students/model';
+import { contractEnd, matchesSearch, type Student } from '../students/model';
 
 /** Mensalidade recebida (registro do pagamento de um mês). */
 export interface PaymentRecord {
@@ -183,4 +183,73 @@ export function monthTotals(charges: readonly Charge[]) {
     openCents: sum(open),
     lateCount: open.filter((charge) => charge.status === 'late').length,
   };
+}
+
+/** Filtros da lista de mensalidades do mês. */
+export const CHARGE_FILTERS = [
+  'all',
+  'open',
+  'late',
+  'paid',
+  'invoice',
+] as const;
+export type ChargeFilter = (typeof CHARGE_FILTERS)[number];
+
+export const CHARGE_ORDERS = ['due', 'name'] as const;
+export type ChargeOrder = (typeof CHARGE_ORDERS)[number];
+
+function matchesFilter(charge: Charge, filter: ChargeFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'open':
+      return charge.status === 'pending' || charge.status === 'late';
+    case 'late':
+      return charge.status === 'late';
+    case 'paid':
+      return charge.status === 'paid';
+    case 'invoice':
+      return charge.invoicePending;
+  }
+}
+
+/** Quantas mensalidades cada filtro mostra (para os rótulos). */
+export function countByFilter(
+  charges: readonly Charge[],
+): Record<ChargeFilter, number> {
+  const counts: Record<ChargeFilter, number> = {
+    all: 0,
+    open: 0,
+    late: 0,
+    paid: 0,
+    invoice: 0,
+  };
+  for (const charge of charges)
+    for (const filter of CHARGE_FILTERS)
+      if (matchesFilter(charge, filter)) counts[filter] += 1;
+  return counts;
+}
+
+/**
+ * Mensalidades que atendem ao filtro e à busca (nome, e-mail ou telefone do
+ * aluno), na ordem pedida: vencimento (depois nome) ou nome (depois mês).
+ */
+export function filterCharges(
+  charges: readonly Charge[],
+  filter: ChargeFilter,
+  term: string,
+  order: ChargeOrder,
+): Charge[] {
+  const byName = (a: Charge, b: Charge) =>
+    a.student.name.localeCompare(b.student.name, 'pt-BR');
+  return charges
+    .filter(
+      (charge) =>
+        matchesFilter(charge, filter) && matchesSearch(charge.student, term),
+    )
+    .sort((a, b) =>
+      order === 'name'
+        ? byName(a, b) || a.month.localeCompare(b.month)
+        : a.dueDate.localeCompare(b.dueDate) || byName(a, b),
+    );
 }

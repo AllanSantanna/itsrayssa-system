@@ -29,7 +29,7 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
 | Ficha      | Resumo com atalhos de WhatsApp, ligação e e-mail; abas de aulas, lições feitas e financeiro                                                                                                         |
 | Aulas      | Relatório com tipo (aula normal, reposição, cancelamento), o que vimos, lições do catálogo, desempenho, português em aula, homework, tarefa, caderno e notas                                        |
 | Lições     | Catálogo por material (várias lições de uma vez, uma por linha) e progresso de cada aluno, com a próxima lição sugerida                                                                             |
-| Financeiro | Mensalidades do mês calculadas pelo contrato, registro de pagamento, atrasos de meses anteriores e notas fiscais a emitir                                                                           |
+| Financeiro | Mensalidades do mês calculadas pelo contrato (com busca, filtros e ordenação), registro de pagamento, atrasos de meses anteriores e notas fiscais a emitir (com contador no menu)                   |
 | Ajustes    | Backup, restauração e proteção do armazenamento; tema claro ou escuro                                                                                                                               |
 
 ### Interpretações a confirmar com a professora (hipóteses)

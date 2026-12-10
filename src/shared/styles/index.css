@@ -169,6 +169,26 @@ a {
 .bottom-nav a[aria-current='page'] > span:first-child {
   background: var(--color-primary-soft);
 }
+/* Contador de pendências sobre o ícone da navegação (ex.: NF a emitir). */
+.nav-icon {
+  position: relative;
+}
+.nav-count {
+  position: absolute;
+  top: -6px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-error);
+  color: var(--color-on-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
 .app-main {
   width: 100%;
   max-width: var(--content-width);
