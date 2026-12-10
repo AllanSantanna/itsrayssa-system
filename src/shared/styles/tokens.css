@@ -43,6 +43,18 @@
   --color-logo-secondary-stroke: #6c715f;
   --color-logo-lines: #fffdfa;
 
+  /* Kiwi, o mascote (igual nas duas paletas; ajuste só no modo escuro) */
+  --color-kiwi-body: #9b6b43;
+  --color-kiwi-outline: #5b3a22;
+  --color-kiwi-feather: #7a5233;
+  --color-kiwi-legs: #c58b5c;
+  --color-kiwi-beak: #d9b48a;
+  --color-kiwi-eye: #2a1a10;
+  --color-kiwi-cheek: #f4a7b9;
+  --color-kiwi-cap: #4a2a66;
+  --color-kiwi-cap-shade: #2a1638;
+  --color-kiwi-tassel: #e0a820;
+
   /* Estados: sempre acompanhados de texto ou ícone */
   --color-success: #047857;
   --color-success-soft: #e7f6ee;
@@ -129,6 +141,13 @@
   --color-logo-secondary: #30392d;
   --color-logo-secondary-stroke: #becbad;
   --color-logo-lines: #fffdfa;
+
+  --color-kiwi-body: #a8764b;
+  --color-kiwi-outline: #3a2414;
+  --color-kiwi-legs: #d29a6a;
+  --color-kiwi-beak: #e3c29b;
+  --color-kiwi-cap: #6a3f8f;
+  --color-kiwi-tassel: #f0bd3a;
 
   --color-success: #4ade80;
   --color-success-soft: #11291f;

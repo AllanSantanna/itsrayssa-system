@@ -20,9 +20,32 @@ internos usam `AppLink` ([src/app/AppLink.tsx](../../src/app/AppLink.tsx)).
 | Formulário curto sobre a tela       | `Modal`                                                          | Registrar pagamento, editar lição                                |
 | Trocar tema claro/escuro            | `ThemeToggle`                                                    | Já presente na barra superior e na lateral                       |
 | Trocar a paleta de cores            | `PaletteChoice`                                                  | Já presente em Configurações > Aparência                         |
+| Avisos do mascote                   | `KiwiMascot` (liga/desliga com `MascotChoice`)                   | Já presente na lateral e na barra superior; ver abaixo           |
 
 Em listas com várias ações iguais, dê a cada botão um `aria-label` com o
 contexto (ex.: “Registrar pagamento: Ana, dezembro de 2026”).
+
+### Kiwi, o mascote
+
+O Kiwi ([KiwiMascot.tsx](../../src/app/mascot/KiwiMascot.tsx)) é um atalho
+amigável para as pendências; os contadores da navegação continuam sendo o aviso
+principal.
+
+- **Onde:** na lateral (a partir de 1024 px) fica em pé sobre a faixa de tema e
+  dá uma caminhada curta a cada 18 a 30 segundos; na barra superior (celular e
+  tablet) fica parado, no tamanho que cabe na barra.
+- **Avisos:** vêm dos mesmos contadores da navegação (hoje, notas fiscais a
+  emitir). Com pendência, mostra o número; ao clicar, abre um balão com cada
+  aviso e o link para a tela que o resolve. Sem pendência: “Tudo em dia por
+  aqui!”.
+- **Acessibilidade:** é um botão com nome (“Kiwi: 2 avisos”) e `aria-expanded`;
+  Esc ou “Fechar” fecham o balão e devolvem o foco; clicar fora também fecha.
+  Para quem pede menos movimento no aparelho, ele não anda. Parado com o balão
+  aberto e quando a aba não está visível.
+- **Preferência:** “Mostrar o Kiwi” em Configurações > Aparência, guardada no
+  aparelho (`itsrayssa-system:mascot`); sem escolha salva, aparece.
+- Novos avisos entram pelos contadores da navegação (`navAlertsOf` em
+  [App.tsx](../../src/app/App.tsx)), não direto no Kiwi.
 
 ## Estrutura e conteúdo
 

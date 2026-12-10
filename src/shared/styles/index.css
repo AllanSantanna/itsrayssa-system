@@ -1700,6 +1700,174 @@ textarea.control {
   border-radius: var(--control-radius);
   background: var(--color-surface-muted);
 }
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Kiwi, o mascote: anda sobre a faixa de tema (lateral) ou fica parado na
+ * barra superior (celular e tablet). O balão mostra as pendências. */
+.kiwi-mascot {
+  --kiwi-width: 92px;
+  --kiwi-height: 72px;
+}
+/* Na barra superior (60 px), o Kiwi cresce só até caber nela. */
+.kiwi-mascot--compact {
+  --kiwi-width: 66px;
+  --kiwi-height: 52px;
+}
+.kiwi-mascot--walk {
+  position: relative;
+  height: calc(var(--kiwi-height) + 2px);
+}
+.kiwi {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--kiwi-width);
+  height: var(--kiwi-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: transparent;
+  cursor: pointer;
+}
+.kiwi-mascot--walk .kiwi {
+  position: absolute;
+  bottom: 0;
+  transition-property: left;
+  transition-timing-function: linear;
+}
+.kiwi-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.kiwi[data-facing='left'] .kiwi-art {
+  transform: scaleX(-1);
+}
+.kiwi-art__leg {
+  fill: none;
+  stroke: var(--color-kiwi-legs);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.kiwi-art__body {
+  fill: var(--color-kiwi-body);
+  stroke: var(--color-kiwi-outline);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.kiwi-art__feathers,
+.kiwi-art__beak,
+.kiwi-art__eye,
+.kiwi-art__tassel {
+  fill: none;
+  stroke-linecap: round;
+}
+.kiwi-art__feathers {
+  stroke: var(--color-kiwi-feather);
+  stroke-width: 1.2;
+}
+.kiwi-art__beak {
+  stroke: var(--color-kiwi-beak);
+  stroke-width: 2.4;
+}
+.kiwi-art__eye {
+  stroke: var(--color-kiwi-eye);
+  stroke-width: 1.4;
+}
+.kiwi-art__cheek {
+  fill: var(--color-kiwi-cheek);
+}
+.kiwi-art__cap-base {
+  fill: var(--color-kiwi-cap-shade);
+}
+.kiwi-art__cap {
+  fill: var(--color-kiwi-cap);
+  stroke: var(--color-kiwi-cap-shade);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.kiwi-art__tassel {
+  stroke: var(--color-kiwi-tassel);
+  stroke-width: 1.2;
+}
+.kiwi-art__tassel-end {
+  fill: var(--color-kiwi-tassel);
+}
+.kiwi--walking .kiwi-art__leg {
+  animation: kiwi-step 0.35s ease-in-out infinite alternate;
+}
+.kiwi--walking .kiwi-art__leg--back {
+  animation-direction: alternate-reverse;
+}
+.kiwi--walking .kiwi-art__bird {
+  animation: kiwi-bob 0.35s ease-in-out infinite alternate;
+}
+@keyframes kiwi-step {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(20deg);
+  }
+}
+@keyframes kiwi-bob {
+  to {
+    transform: translateY(-1px);
+  }
+}
+.kiwi__badge {
+  top: 0;
+  right: 0;
+}
+.kiwi-bubble {
+  position: absolute;
+  z-index: 40;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-sm);
+}
+/* Na barra superior, o balão abre para baixo, alinhado à borda da tela (a
+ * barra é o bloco de referência). */
+.kiwi-mascot--compact .kiwi-bubble {
+  top: calc(100% + var(--space-2));
+  bottom: auto;
+  left: auto;
+  right: var(--space-4);
+  width: min(320px, calc(100vw - 2 * var(--space-4)));
+}
+.kiwi-bubble__title {
+  font-weight: var(--weight-semibold);
+}
+.kiwi-bubble__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kiwi-bubble__list li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.kiwi-bubble__actions {
+  display: flex;
+  justify-content: flex-end;
+}
 .flash__row {
   display: flex;
   flex-wrap: wrap;

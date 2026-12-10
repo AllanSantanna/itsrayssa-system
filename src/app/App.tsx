@@ -156,6 +156,7 @@ export function App({
   const { route, navigate, flash, dismissFlash } = useRouter();
   const navigation = useMemo(() => ({ route, navigate }), [route, navigate]);
   const data = hydration.status === 'ready' ? hydration.data : null;
+  const alerts = data ? navAlertsOf(data) : null;
   const whatsNew = useWhatsNew({
     ready: data !== null,
     hasData: (data?.students.length ?? 0) > 0,
@@ -219,10 +220,8 @@ export function App({
       <a href="#conteudo" className="skip-link">
         Pular para o conteúdo
       </a>
-      <TopBar />
-      {hydration.status === 'ready' && (
-        <Navigation alerts={navAlertsOf(hydration.data)} />
-      )}
+      <TopBar alerts={alerts} />
+      {alerts && <Navigation alerts={alerts} />}
       <main id="conteudo" className="app-main" tabIndex={-1}>
         {saveProblem && <SaveProblemNotice problem={saveProblem} />}
         {flash && (

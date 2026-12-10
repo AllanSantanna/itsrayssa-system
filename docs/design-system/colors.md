@@ -69,6 +69,29 @@ o balão da frente da Padrão escura fica em 2,95:1 com a superfície, igual ao
 site; como o logo é decorativo e a forma também é dada pelas linhas, a cor foi
 mantida.
 
+## Kiwi, o mascote
+
+Cores do desenho do Kiwi, iguais nas duas paletas (o capelo roxo combina com
+as duas); o modo escuro clareia corpo, pernas, bico, capelo e pingente para não
+sumirem no fundo. O Kiwi é decorativo; o botão tem nome acessível.
+
+| Token                    | Claro     | Escuro    | Uso                    |
+| ------------------------ | --------- | --------- | ---------------------- |
+| `--color-kiwi-body`      | `#9b6b43` | `#a8764b` | Corpo                  |
+| `--color-kiwi-outline`   | `#5b3a22` | `#3a2414` | Contorno do corpo      |
+| `--color-kiwi-feather`   | `#7a5233` | `#7a5233` | Penas                  |
+| `--color-kiwi-legs`      | `#c58b5c` | `#d29a6a` | Pernas                 |
+| `--color-kiwi-beak`      | `#d9b48a` | `#e3c29b` | Bico                   |
+| `--color-kiwi-eye`       | `#2a1a10` | `#2a1a10` | Olho                   |
+| `--color-kiwi-cheek`     | `#f4a7b9` | `#f4a7b9` | Bochecha               |
+| `--color-kiwi-cap`       | `#4a2a66` | `#6a3f8f` | Capelo                 |
+| `--color-kiwi-cap-shade` | `#2a1638` | `#2a1638` | Base e borda do capelo |
+| `--color-kiwi-tassel`    | `#e0a820` | `#f0bd3a` | Pingente do capelo     |
+
+O corpo fica acima de 3:1 com a superfície e com a superfície neutra nas quatro
+combinações de paleta e modo
+([tokens.test.ts](../../src/shared/styles/tokens.test.ts) verifica).
+
 ## Estados
 
 Sempre acompanhados de ícone e texto (`Badge`, `Notice`). O tom `-soft` é o

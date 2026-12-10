@@ -9,6 +9,7 @@ gravação, em [persistência](persistence.md). Convenções de código em
 src/
   app/                 Composição, estado canônico, comandos, rotas e navegação
     whats-new/         Catálogo e janela de Novidades da versão
+    mascot/            Kiwi, o mascote: desenho, avisos e preferência
   modules/             Telas e regras por domínio
     students/          Cadastro (manual ou por contrato PDF), lista e ficha
     lessons/           Relatório de aula e histórico
@@ -16,7 +17,7 @@ src/
     schools/           Cadastro, lista e ficha das escolas de inglês
     billing/           Mensalidades, férias, pagamentos das escolas e notas fiscais
     dashboard/         Início: reúne o que pede ação
-    settings/          Backup, restauração e proteção do armazenamento
+    settings/          Backup, restauração, proteção do armazenamento e aparência
   shared/
     components/        Controles e elementos visuais reutilizados
     forms/             Field, Form e leitores de FormData

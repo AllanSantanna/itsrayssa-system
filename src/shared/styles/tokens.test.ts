@@ -89,6 +89,9 @@ const PAIRS: readonly [string, string, number][] = [
   // ao do site, e não entra aqui.
   ['logo-secondary-stroke', 'surface', 3],
   ['logo-lines', 'logo-primary', 3],
+  // O kiwi anda sobre a superfície: o corpo precisa se destacar dela.
+  ['kiwi-body', 'surface', 3],
+  ['kiwi-body', 'surface-muted', 3],
 ];
 
 describe('tokens de cor', () => {

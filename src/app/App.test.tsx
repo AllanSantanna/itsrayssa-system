@@ -166,6 +166,41 @@ describe('tema', () => {
     expect(document.documentElement.dataset.palette).toBeUndefined();
     expect(localStorage.getItem('itsrayssa-system:palette')).toBe('default');
   });
+
+  it('o Kiwi sem pendências diz que está tudo em dia e fecha com Esc', async () => {
+    await renderApp(freshRepository());
+    const kiwi = screen.getAllByRole('button', {
+      name: 'Kiwi: nenhum aviso',
+    })[0]!;
+    fireEvent.click(kiwi);
+    const bubble = screen.getByRole('region', { name: 'Avisos do Kiwi' });
+    expect(
+      within(bubble).getByText('Tudo em dia por aqui!'),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(within(bubble).getByRole('button', { name: 'Fechar' }), {
+      key: 'Escape',
+    });
+    expect(
+      screen.queryByRole('region', { name: 'Avisos do Kiwi' }),
+    ).not.toBeInTheDocument();
+    expect(kiwi).toHaveFocus();
+  });
+
+  it('esconde e mostra o Kiwi pelas Configurações', async () => {
+    await renderApp(freshRepository(), '/configuracoes');
+    expect(
+      screen.getAllByRole('button', { name: /^Kiwi:/ }).length,
+    ).toBeGreaterThan(0);
+    const option = screen.getByRole('checkbox', { name: /Mostrar o Kiwi/ });
+    expect(option).toBeChecked();
+    fireEvent.click(option);
+    expect(screen.queryAllByRole('button', { name: /^Kiwi:/ })).toHaveLength(0);
+    expect(localStorage.getItem('itsrayssa-system:mascot')).toBe('off');
+    fireEvent.click(option);
+    expect(
+      screen.getAllByRole('button', { name: /^Kiwi:/ }).length,
+    ).toBeGreaterThan(0);
+  });
 });
 
 describe('fluxo da professora', () => {
@@ -646,6 +681,28 @@ describe('financeiro', () => {
         within(mainNav()).getByRole('link', { name: 'Financeiro' }),
       ).toBeInTheDocument(),
     );
+  });
+
+  it('o Kiwi avisa a nota fiscal a emitir e leva ao Financeiro', async () => {
+    await renderApp(await seeded({ students, payments }));
+    // Um Kiwi na barra superior e outro na lateral; o CSS mostra um.
+    const kiwi = screen.getAllByRole('button', { name: 'Kiwi: 1 aviso' })[0]!;
+    expect(kiwi).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(kiwi);
+    expect(kiwi).toHaveAttribute('aria-expanded', 'true');
+    const bubble = screen.getByRole('region', { name: 'Avisos do Kiwi' });
+    expect(
+      within(bubble).getByText('Você tem 1 nota fiscal a emitir.'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(bubble).getByRole('link', { name: 'Abrir Financeiro' }),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Financeiro' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Avisos do Kiwi' }),
+    ).not.toBeInTheDocument();
   });
 });
 

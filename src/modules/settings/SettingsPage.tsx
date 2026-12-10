@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AppData } from '../../app/appState';
+import { MascotChoice } from '../../app/mascot/MascotChoice';
 import { releases } from '../../app/whats-new/releases';
 import { WhatsNewDialog } from '../../app/whats-new/WhatsNewDialog';
 import { Button } from '../../shared/components/Button';
@@ -70,6 +71,7 @@ export function SettingsPage({
             botão de sol e lua.
           </p>
           <PaletteChoice />
+          <MascotChoice />
         </section>
         <section className="card" aria-labelledby="about-title">
           <h2 id="about-title">Sobre o sistema</h2>

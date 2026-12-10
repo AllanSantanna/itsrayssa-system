@@ -1,8 +1,15 @@
 import { Icon } from '../shared/components/Icon';
 import { ThemeToggle } from '../shared/theme/ThemeToggle';
 import { AppLink } from './AppLink';
+import { KiwiMascot, type MascotNotice } from './mascot/KiwiMascot';
 import { useNavigation } from './navigation';
-import { APP_NAME, SECTIONS, sectionOf, type SectionId } from './routes';
+import {
+  APP_NAME,
+  SECTIONS,
+  sectionOf,
+  type Route,
+  type SectionId,
+} from './routes';
 
 /** Contador de pendências ao lado de uma seção, com o texto para leitores. */
 export interface NavAlert {
@@ -49,25 +56,51 @@ function Brand() {
   );
 }
 
-/** Barra superior do celular e tablet: marca e botão de tema. */
-export function TopBar() {
+type NavAlerts = Partial<Record<SectionId, NavAlert>>;
+
+/** Tela de entrada de cada seção da navegação. */
+function sectionRoute(id: SectionId): Route {
+  return id === 'billing' ? { name: 'billing', month: null } : { name: id };
+}
+
+/** Os contadores da navegação viram avisos do Kiwi, na ordem das seções. */
+function noticesOf(alerts: NavAlerts): MascotNotice[] {
+  return SECTIONS.flatMap((section) => {
+    const alert = alerts[section.id];
+    if (!alert || alert.count === 0) return [];
+    return [
+      {
+        id: section.id,
+        count: alert.count,
+        text: `Você tem ${alert.label}.`,
+        action: `Abrir ${section.label}`,
+        to: sectionRoute(section.id),
+      },
+    ];
+  });
+}
+
+/**
+ * Barra superior do celular e tablet: marca, Kiwi (parado) e botão de tema.
+ * Com `alerts` nulo (dados ainda carregando), o Kiwi não aparece.
+ */
+export function TopBar({ alerts }: { alerts: NavAlerts | null }) {
   return (
     <header className="topbar">
       <Brand />
-      <ThemeToggle />
+      <div className="topbar__actions">
+        {alerts && <KiwiMascot notices={noticesOf(alerts)} variant="compact" />}
+        <ThemeToggle />
+      </div>
     </header>
   );
 }
 
 /**
  * Navegação principal: barra inferior até 1023 px e lateral a partir de
- * 1024 px (com marca e botão de tema). As duas usam os mesmos links.
+ * 1024 px (com marca, Kiwi e botão de tema). As duas usam os mesmos links.
  */
-export function Navigation({
-  alerts = {},
-}: {
-  alerts?: Partial<Record<SectionId, NavAlert>>;
-}) {
+export function Navigation({ alerts = {} }: { alerts?: NavAlerts }) {
   const { route } = useNavigation();
   const current = sectionOf(route);
   const links = (compact: boolean) => (
@@ -75,11 +108,7 @@ export function Navigation({
       {SECTIONS.map((section) => (
         <li key={section.id}>
           <AppLink
-            to={
-              section.id === 'billing'
-                ? { name: 'billing', month: null }
-                : { name: section.id }
-            }
+            to={sectionRoute(section.id)}
             aria-current={section.id === current ? 'page' : undefined}
           >
             <span className="nav-icon">
@@ -104,9 +133,13 @@ export function Navigation({
       <aside className="sidebar">
         <Brand />
         <nav aria-label="Principal">{links(false)}</nav>
-        <div className="sidebar__footer">
-          <span className="text-muted">Tema</span>
-          <ThemeToggle />
+        <div className="sidebar__bottom">
+          {/* O Kiwi anda em cima da faixa de tema. */}
+          <KiwiMascot notices={noticesOf(alerts)} variant="walk" />
+          <div className="sidebar__footer">
+            <span className="text-muted">Tema</span>
+            <ThemeToggle />
+          </div>
         </div>
       </aside>
       <nav className="bottom-nav" aria-label="Principal">
