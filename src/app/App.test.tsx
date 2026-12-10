@@ -468,6 +468,97 @@ describe('financeiro', () => {
   });
 });
 
+describe('escolas de inglês', () => {
+  it('cadastra escola, registra recebimento com NF e exclui', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/financeiro');
+    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar escola' }));
+    let dialog = await screen.findByRole('dialog', {
+      name: 'Nova escola',
+      hidden: true,
+    });
+    fireEvent.change(within(dialog).getByLabelText('Nome da escola'), {
+      target: { value: 'Escola Exemplo' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('checkbox', {
+        name: /Precisa de nota fiscal/,
+        hidden: true,
+      }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: 'Salvar escola',
+        hidden: true,
+      }),
+    );
+    expect(
+      await screen.findByText('Escola Escola Exemplo cadastrada.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Registrar recebimento' }),
+    );
+    dialog = await screen.findByRole('dialog', {
+      name: 'Registrar recebimento',
+      hidden: true,
+    });
+    // Com uma escola só, ela já vem escolhida.
+    expect(within(dialog).getByLabelText('Escola')).not.toHaveValue('');
+    fireEvent.change(
+      within(dialog).getByLabelText('Valor recebido', { selector: 'input' }),
+      { target: { value: '120000' } },
+    );
+    fireEvent.change(within(dialog).getByLabelText(/^Descrição/), {
+      target: { value: 'Aulas de novembro' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await screen.findByText(
+        /^Recebimento de Escola Exemplo .* registrado\.$/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(mainNav()).getByRole('link', {
+        name: 'Financeiro: 1 nota fiscal a emitir',
+      }),
+    ).toBeInTheDocument();
+    const invoices = screen.getByRole('region', {
+      name: 'Notas fiscais a emitir',
+    });
+    expect(within(invoices).getByText('Escola Exemplo')).toBeInTheDocument();
+
+    let stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.schoolPayments).toMatchObject([
+      {
+        amountCents: 120000,
+        description: 'Aulas de novembro',
+        invoiceIssued: false,
+      },
+    ]);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Excluir escola: Escola Exemplo' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Excluir escola',
+        hidden: true,
+      }),
+    );
+    expect(
+      await screen.findByText('Escola Escola Exemplo excluída.'),
+    ).toBeInTheDocument();
+    stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.schools).toEqual([]);
+    expect(stored.data.schoolPayments).toEqual([]);
+  });
+});
+
 describe('aluno sem contrato', () => {
   it('cadastra sem contrato, registra aula e não gera mensalidade', async () => {
     const repository = freshRepository();

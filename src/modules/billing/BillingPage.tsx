@@ -19,6 +19,8 @@ import {
 } from '../../shared/dates/civilDate';
 import { formatCents } from '../../shared/money/money';
 import { ChargeList } from './ChargeList';
+import { SchoolIncome, SchoolReceiptList } from './SchoolIncome';
+import { receiptsTotal, schoolInvoicesToIssue } from './schools';
 import {
   CHARGE_FILTERS,
   chargesForMonth,
@@ -72,10 +74,14 @@ export function BillingPage({
     (charge) => charge.month < month,
   );
   const invoices = invoicesToIssue(data.students, data.payments);
-  const invoicesCents = invoices.reduce(
-    (total, charge) => total + charge.amountCents,
-    0,
+  const schoolInvoices = schoolInvoicesToIssue(
+    data.schools,
+    data.schoolPayments,
   );
+  const invoiceCount = invoices.length + schoolInvoices.length;
+  const invoicesCents =
+    invoices.reduce((total, charge) => total + charge.amountCents, 0) +
+    receiptsTotal(schoolInvoices);
   const previous = addMonthsToMonth(month, -1);
   const next = addMonthsToMonth(month, 1);
 
@@ -105,12 +111,12 @@ export function BillingPage({
         }
       />
       <div className="stack">
-        {invoices.length > 0 && (
+        {invoiceCount > 0 && (
           <Notice tone="warning">
             <span>
-              {invoices.length === 1
+              {invoiceCount === 1
                 ? '1 nota fiscal a emitir'
-                : `${invoices.length} notas fiscais a emitir`}{' '}
+                : `${invoiceCount} notas fiscais a emitir`}{' '}
               ({formatCents(invoicesCents)}).
             </span>
             <span>
@@ -197,6 +203,7 @@ export function BillingPage({
             </>
           )}
         </section>
+        <SchoolIncome data={data} commit={commit} month={month} />
         {earlier.length > 0 && (
           <section className="card" aria-labelledby="billing-earlier">
             <h2 id="billing-earlier">Em aberto de meses anteriores</h2>
@@ -211,21 +218,33 @@ export function BillingPage({
         >
           <div className="card__header">
             <h2 id="billing-invoices-title">Notas fiscais a emitir</h2>
-            {invoices.length > 0 && (
+            {invoiceCount > 0 && (
               <Badge tone="warning" icon="receipt">
-                {invoices.length === 1
+                {invoiceCount === 1
                   ? '1 pendente'
-                  : `${invoices.length} pendentes`}
+                  : `${invoiceCount} pendentes`}
               </Badge>
             )}
           </div>
-          {invoices.length === 0 ? (
+          {invoiceCount === 0 ? (
             <p className="text-muted">
-              Nenhuma nota pendente. Os pagamentos de alunos que precisam de NF
-              aparecem aqui até serem marcados como emitidos.
+              Nenhuma nota pendente. Os pagamentos de alunos e escolas que
+              precisam de NF aparecem aqui até serem marcados como emitidos.
             </p>
           ) : (
-            <ChargeList charges={invoices} commit={commit} show="both" />
+            <>
+              {invoices.length > 0 && (
+                <ChargeList charges={invoices} commit={commit} show="both" />
+              )}
+              {schoolInvoices.length > 0 && (
+                <SchoolReceiptList
+                  receipts={schoolInvoices}
+                  schools={data.schools}
+                  commit={commit}
+                  show="both"
+                />
+              )}
+            </>
           )}
         </section>
       </div>

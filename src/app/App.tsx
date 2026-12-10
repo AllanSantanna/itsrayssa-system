@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, type ReactNode } from 'react';
 import { BillingPage } from '../modules/billing/BillingPage';
 import { invoicesToIssue } from '../modules/billing/model';
+import { schoolInvoicesToIssue } from '../modules/billing/schools';
 import { CurriculumPage } from '../modules/curriculum/CurriculumPage';
 import { DashboardPage } from '../modules/dashboard/DashboardPage';
 import { ReportFormPage } from '../modules/lessons/ReportFormPage';
@@ -115,7 +116,9 @@ function screenOf(
 
 /** Pendências que aparecem como contador na navegação. */
 function navAlertsOf(data: AppData): Partial<Record<SectionId, NavAlert>> {
-  const invoices = invoicesToIssue(data.students, data.payments).length;
+  const invoices =
+    invoicesToIssue(data.students, data.payments).length +
+    schoolInvoicesToIssue(data.schools, data.schoolPayments).length;
   return {
     billing: {
       count: invoices,

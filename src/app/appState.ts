@@ -5,6 +5,12 @@ import {
   type VacationMonth,
 } from '../modules/billing/model';
 import {
+  isSchool,
+  isSchoolPayment,
+  type School,
+  type SchoolPayment,
+} from '../modules/billing/schools';
+import {
   isCurriculumLesson,
   type CurriculumLesson,
 } from '../modules/curriculum/model';
@@ -21,7 +27,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 4;
+export const APP_STATE_VERSION = 5;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -31,6 +37,10 @@ export interface AppData {
   payments: PaymentRecord[];
   /** Meses de férias: o aluno não paga a mensalidade desse mês. */
   vacations: VacationMonth[];
+  /** Escolas de inglês que pagam a professora. */
+  schools: School[];
+  /** Valores recebidos das escolas. */
+  schoolPayments: SchoolPayment[];
   /** Momento (ISO) da última exportação de backup; `null` se nunca houve. */
   lastBackupAt: string | null;
 }
@@ -42,6 +52,8 @@ export function createInitialData(): AppData {
     curriculum: [],
     payments: [],
     vacations: [],
+    schools: [],
+    schoolPayments: [],
     lastBackupAt: null,
   };
 }
@@ -54,8 +66,8 @@ function listOf<Item extends { id: string }>(
 }
 
 /**
- * Valida forma, IDs únicos e referências: relatórios e pagamentos apontam
- * para alunos existentes, lições citadas existem no catálogo e há no máximo
+ * Valida forma, IDs únicos e referências: relatórios, pagamentos e férias
+ * apontam para alunos existentes, recebimentos para escolas existentes, lições citadas existem no catálogo e há no máximo
  * um pagamento por aluno e mês.
  */
 export function isAppData(value: unknown): value is AppData {
@@ -66,11 +78,14 @@ export function isAppData(value: unknown): value is AppData {
     !listOf(value.curriculum, isCurriculumLesson) ||
     !listOf(value.payments, isPaymentRecord) ||
     !listOf(value.vacations, isVacationMonth) ||
+    !listOf(value.schools, isSchool) ||
+    !listOf(value.schoolPayments, isSchoolPayment) ||
     !(value.lastBackupAt === null || isIsoDateTime(value.lastBackupAt))
   )
     return false;
   const students = new Set(value.students.map((student) => student.id));
   const lessons = new Set(value.curriculum.map((lesson) => lesson.id));
+  const schools = new Set(value.schools.map((school) => school.id));
   const months = new Set(
     value.payments.map((payment) => `${payment.studentId}|${payment.month}`),
   );
@@ -82,6 +97,7 @@ export function isAppData(value: unknown): value is AppData {
   return (
     months.size === value.payments.length &&
     value.payments.every((payment) => students.has(payment.studentId)) &&
+    value.schoolPayments.every((payment) => schools.has(payment.schoolId)) &&
     vacationMonths.size === value.vacations.length &&
     value.vacations.every(
       (vacation) =>
@@ -124,6 +140,8 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // Aluno sem contrato: todos os alunos existentes têm contrato.
   3: (data) =>
     mapStudents(data, (student) => ({ ...student, hasContract: true })),
+  // Receitas de escolas de inglês.
+  4: (data) => ({ ...data, schools: [], schoolPayments: [] }),
 };
 
 /**

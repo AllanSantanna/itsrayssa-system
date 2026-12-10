@@ -9,6 +9,11 @@ import {
   monthTotals,
   openCharges,
 } from '../modules/billing/model';
+import {
+  receiptsTotal,
+  schoolInvoicesToIssue,
+  schoolReceiptsForMonth,
+} from '../modules/billing/schools';
 import { groupByMaterial, lessonsDone } from '../modules/curriculum/model';
 import {
   contractEnd,
@@ -30,6 +35,8 @@ import {
 import {
   addCurriculumLessons,
   deleteCurriculumLesson,
+  deleteSchool,
+  deleteSchoolPayment,
   deleteStudent,
   recordPayment,
   renewContract,
@@ -37,7 +44,10 @@ import {
   setStudentStatus,
   saveReport,
   saveStudent,
+  saveSchool,
+  saveSchoolPayment,
   setInvoiceIssued,
+  setSchoolInvoiceIssued,
   setVacation,
 } from './commands';
 
@@ -306,6 +316,68 @@ describe('mensalidades', () => {
   });
 });
 
+describe('escolas de inglês', () => {
+  const school = { id: 'escola-1', name: 'Escola Exemplo', needsInvoice: true };
+  const payment = {
+    id: 'rec-1',
+    schoolId: 'escola-1',
+    month: '2026-12',
+    amountCents: 120000,
+    receivedOn: '2026-12-05',
+    description: 'Aulas de novembro',
+    invoiceIssued: false,
+  };
+
+  it('lista recebimentos do mês e notas a emitir', () => {
+    let data = saveSchool(createInitialData(), school);
+    data = saveSchoolPayment(data, payment);
+    data = saveSchoolPayment(data, {
+      ...payment,
+      id: 'rec-2',
+      month: '2026-11',
+      amountCents: 1,
+    });
+    expect(isAppData(data)).toBe(true);
+    const december = schoolReceiptsForMonth(
+      data.schools,
+      data.schoolPayments,
+      '2026-12',
+    );
+    expect(december.map((receipt) => receipt.payment.id)).toEqual(['rec-1']);
+    expect(receiptsTotal(december)).toBe(120000);
+    expect(
+      schoolInvoicesToIssue(data.schools, data.schoolPayments),
+    ).toHaveLength(2);
+    data = setSchoolInvoiceIssued(data, 'rec-1', true);
+    expect(
+      schoolInvoicesToIssue(data.schools, data.schoolPayments).map(
+        (receipt) => receipt.payment.id,
+      ),
+    ).toEqual(['rec-2']);
+    data = saveSchool(data, { ...school, needsInvoice: false });
+    expect(
+      schoolInvoicesToIssue(data.schools, data.schoolPayments),
+    ).toHaveLength(0);
+    data = deleteSchoolPayment(data, 'rec-2');
+    expect(data.schoolPayments).toHaveLength(1);
+  });
+
+  it('excluir a escola apaga os recebimentos dela', () => {
+    let data = saveSchool(createInitialData(), school);
+    data = saveSchoolPayment(data, payment);
+    data = deleteSchool(data, 'escola-1');
+    expect(data.schools).toEqual([]);
+    expect(data.schoolPayments).toEqual([]);
+    expect(isAppData(data)).toBe(true);
+  });
+
+  it('recusa recebimento de escola inexistente', () => {
+    expect(
+      isAppData({ ...createInitialData(), schoolPayments: [payment] }),
+    ).toBe(false);
+  });
+});
+
 describe('lições', () => {
   it('agrupa por material e conta lições feitas, sem cancelamentos', () => {
     let data = saveStudent(createInitialData(), makeStudent());
@@ -365,6 +437,15 @@ describe('estado', () => {
     expect(migrateAppData(3, v3)).toMatchObject({
       students: [{ hasContract: true }],
     });
+    const v4 = {
+      ...v2,
+      students: [{ ...studentV1, renewal: null, hasContract: true }],
+    };
+    expect(migrateAppData(4, v4)).toMatchObject({
+      schools: [],
+      schoolPayments: [],
+    });
+    expect(isAppData(migrateAppData(4, v4))).toBe(true);
 
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();

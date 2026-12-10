@@ -3,6 +3,7 @@
  * `AppData` e nunca alteram o original. As telas os aplicam com `commit`.
  */
 import type { PaymentRecord, VacationMonth } from '../modules/billing/model';
+import type { School, SchoolPayment } from '../modules/billing/schools';
 import type { CurriculumLesson } from '../modules/curriculum/model';
 import { nextOrder } from '../modules/curriculum/model';
 import type { LessonReport } from '../modules/lessons/model';
@@ -229,6 +230,54 @@ export function setInvoiceIssued(
   return {
     ...data,
     payments: data.payments.map((payment) =>
+      payment.id === paymentId
+        ? { ...payment, invoiceIssued: issued }
+        : payment,
+    ),
+  };
+}
+
+/* ---------- Escolas de inglês ---------- */
+
+export function saveSchool(data: AppData, school: School): AppData {
+  return { ...data, schools: upsert(data.schools, school) };
+}
+
+/** Exclui a escola e, junto, os valores recebidos dela. */
+export function deleteSchool(data: AppData, schoolId: string): AppData {
+  return {
+    ...data,
+    schools: data.schools.filter((school) => school.id !== schoolId),
+    schoolPayments: data.schoolPayments.filter(
+      (payment) => payment.schoolId !== schoolId,
+    ),
+  };
+}
+
+export function saveSchoolPayment(
+  data: AppData,
+  payment: SchoolPayment,
+): AppData {
+  return { ...data, schoolPayments: upsert(data.schoolPayments, payment) };
+}
+
+export function deleteSchoolPayment(data: AppData, paymentId: string): AppData {
+  return {
+    ...data,
+    schoolPayments: data.schoolPayments.filter(
+      (payment) => payment.id !== paymentId,
+    ),
+  };
+}
+
+export function setSchoolInvoiceIssued(
+  data: AppData,
+  paymentId: string,
+  issued: boolean,
+): AppData {
+  return {
+    ...data,
+    schoolPayments: data.schoolPayments.map((payment) =>
       payment.id === paymentId
         ? { ...payment, invoiceIssued: issued }
         : payment,

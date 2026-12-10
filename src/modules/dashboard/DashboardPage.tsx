@@ -4,6 +4,8 @@ import { AppLink } from '../../app/AppLink';
 import { useNavigation } from '../../app/navigation';
 import type { Commit } from '../../app/useAppState';
 import { ChargeList } from '../billing/ChargeList';
+import { SchoolReceiptList } from '../billing/SchoolIncome';
+import { schoolInvoicesToIssue } from '../billing/schools';
 import {
   chargesForMonth,
   invoicesToIssue,
@@ -65,6 +67,10 @@ export function DashboardPage({
   );
   const open = openCharges(data.students, data, today);
   const invoices = invoicesToIssue(data.students, data.payments);
+  const schoolInvoices = schoolInvoicesToIssue(
+    data.schools,
+    data.schoolPayments,
+  );
   const birthdays = upcomingBirthdays(data.students, today, 30);
   const contracts = active
     .flatMap((student) => {
@@ -84,7 +90,8 @@ export function DashboardPage({
     )
     .slice(0, PREVIEW);
   const names = new Map(data.students.map((student) => [student.id, student]));
-  const pending = open.length + invoices.length + contracts.length;
+  const pending =
+    open.length + invoices.length + schoolInvoices.length + contracts.length;
   const age = backupAge(data.lastBackupAt, now);
   const backupLate = age === null || age >= BACKUP_REMINDER_DAYS;
 
@@ -323,14 +330,26 @@ export function DashboardPage({
               <div className="card__header">
                 <h2 id="home-invoices">Notas fiscais a emitir</h2>
               </div>
-              {invoices.length === 0 ? (
+              {invoices.length + schoolInvoices.length === 0 ? (
                 <p className="text-muted">Nenhuma nota pendente.</p>
               ) : (
-                <ChargeList
-                  charges={invoices.slice(0, PREVIEW)}
-                  commit={commit}
-                  show="both"
-                />
+                <>
+                  {invoices.length > 0 && (
+                    <ChargeList
+                      charges={invoices.slice(0, PREVIEW)}
+                      commit={commit}
+                      show="both"
+                    />
+                  )}
+                  {schoolInvoices.length > 0 && (
+                    <SchoolReceiptList
+                      receipts={schoolInvoices.slice(0, PREVIEW)}
+                      schools={data.schools}
+                      commit={commit}
+                      show="both"
+                    />
+                  )}
+                </>
               )}
             </section>
           </div>
