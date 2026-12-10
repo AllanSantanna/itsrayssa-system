@@ -5,7 +5,7 @@
 import type { PaymentRecord, VacationMonth } from '../modules/billing/model';
 import type { School, SchoolPayment } from '../modules/billing/schools';
 import type { CurriculumLesson } from '../modules/curriculum/model';
-import { nextOrder } from '../modules/curriculum/model';
+import { materialsOf, nextOrder } from '../modules/curriculum/model';
 import type { LessonReport } from '../modules/lessons/model';
 import {
   contractEnd,
@@ -96,10 +96,37 @@ export function deleteStudent(data: AppData, studentId: string): AppData {
   };
 }
 
+/** Define os materiais do catálogo que o aluno usa. */
+export function setStudentMaterials(
+  data: AppData,
+  studentId: string,
+  materials: readonly string[],
+): AppData {
+  return updateStudent(data, studentId, (student) => ({
+    ...student,
+    materials: [...new Set(materials)].sort(),
+  }));
+}
+
 /* ---------- Relatórios de aula ---------- */
 
+/**
+ * Grava o relatório. Lições marcadas de um material que o aluno ainda não
+ * usa acrescentam esse material ao aluno (foi a professora quem marcou).
+ */
 export function saveReport(data: AppData, report: LessonReport): AppData {
-  return { ...data, reports: upsert(data.reports, report) };
+  const saved = { ...data, reports: upsert(data.reports, report) };
+  const added = materialsOf(data.curriculum, report.curriculumIds);
+  const student = data.students.find((item) => item.id === report.studentId);
+  if (
+    !student ||
+    added.every((material) => student.materials.includes(material))
+  )
+    return saved;
+  return setStudentMaterials(saved, student.id, [
+    ...student.materials,
+    ...added,
+  ]);
 }
 
 export function deleteReport(data: AppData, reportId: string): AppData {

@@ -204,6 +204,14 @@ describe('fluxo da professora', () => {
     fireEvent.change(screen.getByLabelText('O que vimos'), {
       target: { value: 'Greetings and introductions' },
     });
+    // Aluno novo ainda não tem material: as lições ficam ocultas até a
+    // professora mostrar os materiais.
+    expect(
+      screen.queryByRole('checkbox', { name: /Unit 1/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Mostrar todos os materiais/ }),
+    );
     fireEvent.click(screen.getByRole('checkbox', { name: /Unit 1/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Muito bom' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Pouco' }));
@@ -596,6 +604,38 @@ describe('escolas de inglês', () => {
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
     expect(stored.data.schools).toEqual([]);
     expect(stored.data.schoolPayments).toEqual([]);
+  });
+});
+
+describe('materiais do aluno', () => {
+  it('escolhe na aba Lições quais materiais aparecem para o aluno', async () => {
+    const curriculum = [
+      { id: 'l1', material: 'Book 1', title: 'Unit 1', order: 1 },
+      { id: 'l2', material: 'Book 2', title: 'Unit A', order: 1 },
+    ];
+    const repository = await seeded({ students: [makeStudent()], curriculum });
+    await renderApp(repository, '/alunos/aluno-1/licoes');
+    expect(screen.getByText('Nenhum material escolhido')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Book 2/ }));
+    expect(
+      await screen.findByRole('progressbar', { name: 'Progresso em Book 2' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('progressbar', { name: 'Progresso em Book 1' }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
+    await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
+    expect(
+      screen.getByRole('checkbox', { name: /Unit A/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: /Unit 1/ }),
+    ).not.toBeInTheDocument();
+
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]!.materials).toEqual(['Book 2']);
   });
 });
 

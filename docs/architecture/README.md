@@ -49,7 +49,7 @@ flowchart LR
 - Modelos (`model.ts`) são funções puras e testadas
   ([domain.test.ts](../../src/app/domain.test.ts)). Um modelo pode usar o modelo
   de que deriva: `billing` usa `students` (contrato) e `curriculum` usa
-  `lessons` (lições feitas).
+  `lessons` (lições feitas) e o tipo `Student` (materiais do aluno).
 - Telas agregadoras podem importar componentes públicos de outros módulos: o
   `dashboard` e a ficha do aluno (`students/StudentPage`), que reúne aulas,
   lições e financeiro. O formulário de aula usa o catálogo de `curriculum`.

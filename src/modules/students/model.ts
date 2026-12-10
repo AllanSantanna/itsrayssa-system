@@ -62,6 +62,11 @@ export interface Student {
    * contrato for ligado de novo.
    */
   hasContract: boolean;
+  /**
+   * Materiais do catálogo (pelo nome) que o aluno usa. Só as lições deles
+   * aparecem para o aluno; nada é atribuído sem a professora escolher.
+   */
+  materials: string[];
   status: StudentStatus;
   /** Vai renovar ou não o contrato atual; `null` se ainda não respondeu. */
   renewal: RenewalDecision | null;
@@ -88,6 +93,9 @@ export function isStudent(value: unknown): value is Student {
     isString(value.notebookUrl) &&
     isString(value.notes) &&
     typeof value.hasContract === 'boolean' &&
+    Array.isArray(value.materials) &&
+    value.materials.every(isNonEmptyString) &&
+    new Set(value.materials).size === value.materials.length &&
     isOneOf(value.status, STUDENT_STATUSES) &&
     (value.renewal === null || isRenewalDecision(value.renewal)) &&
     isIsoDateTime(value.createdAt)

@@ -130,6 +130,7 @@ export function StudentFormPage({
             needsInvoice: current?.needsInvoice ?? false,
           }),
       hasContract,
+      materials: current?.materials ?? [],
       notebookUrl: readOptionalUrl(form, 'notebookUrl'),
       notes: readText(form, 'notes'),
       status: form.get('status') === 'inactive' ? 'inactive' : 'active',

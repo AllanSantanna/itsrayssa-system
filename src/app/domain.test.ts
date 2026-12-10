@@ -15,7 +15,11 @@ import {
   schoolInvoicesToIssue,
   schoolReceiptsForMonth,
 } from '../modules/billing/schools';
-import { groupByMaterial, lessonsDone } from '../modules/curriculum/model';
+import {
+  groupByMaterial,
+  groupsForStudent,
+  lessonsDone,
+} from '../modules/curriculum/model';
 import {
   contractEnd,
   contractState,
@@ -49,6 +53,7 @@ import {
   saveSchoolPayment,
   setInvoiceIssued,
   setSchoolInvoiceIssued,
+  setStudentMaterials,
   setVacation,
 } from './commands';
 
@@ -412,6 +417,47 @@ describe('escolas de inglês', () => {
   });
 });
 
+describe('materiais do aluno', () => {
+  it('mostra só os materiais escolhidos e acrescenta ao marcar uma lição', () => {
+    let data = saveStudent(createInitialData(), makeStudent());
+    data = addCurriculumLessons(data, 'Book 1', ['Unit 1']);
+    data = addCurriculumLessons(data, 'Book 2', ['Unit 1']);
+    const groups = groupByMaterial(data.curriculum);
+    expect(groupsForStudent(groups, data.students[0]!)).toEqual([]);
+
+    data = setStudentMaterials(data, 'aluno-1', ['Book 2', 'Book 2']);
+    expect(data.students[0]!.materials).toEqual(['Book 2']);
+    expect(
+      groupsForStudent(groups, data.students[0]!).map((g) => g.material),
+    ).toEqual(['Book 2']);
+
+    // Lição já marcada num relatório continua visível ao editar.
+    const book1 = groups[0]!.lessons[0]!.id;
+    expect(
+      groupsForStudent(groups, data.students[0]!, [book1]).map(
+        (g) => g.material,
+      ),
+    ).toEqual(['Book 1', 'Book 2']);
+
+    data = saveReport(data, makeReport({ curriculumIds: [book1] }));
+    expect(data.students[0]!.materials).toEqual(['Book 1', 'Book 2']);
+    expect(isAppData(data)).toBe(true);
+  });
+
+  it('recusa materiais repetidos ou vazios', () => {
+    const base = createInitialData();
+    expect(
+      isAppData({
+        ...base,
+        students: [makeStudent({ materials: ['A', 'A'] })],
+      }),
+    ).toBe(false);
+    expect(
+      isAppData({ ...base, students: [makeStudent({ materials: [''] })] }),
+    ).toBe(false);
+  });
+});
+
 describe('lições', () => {
   it('agrupa por material e conta lições feitas, sem cancelamentos', () => {
     let data = saveStudent(createInitialData(), makeStudent());
@@ -450,6 +496,7 @@ describe('estado', () => {
     const studentV1: Record<string, unknown> = { ...makeStudent() };
     delete studentV1.renewal;
     delete studentV1.hasContract;
+    delete studentV1.materials;
     const v1 = {
       students: [studentV1],
       reports: [],
@@ -480,6 +527,23 @@ describe('estado', () => {
       schoolPayments: [],
     });
     expect(isAppData(migrateAppData(4, v4))).toBe(true);
+
+    // Versão 5: materiais começam com os das lições já feitas pelo aluno.
+    const lesson = { id: 'l1', material: 'Book 2', title: 'Unit 1', order: 1 };
+    const other = { id: 'l2', material: 'Book 3', title: 'Unit 1', order: 1 };
+    const v5 = {
+      ...v4,
+      schools: [],
+      schoolPayments: [],
+      curriculum: [lesson, other],
+      reports: [
+        makeReport({ id: 'r1', curriculumIds: ['l1'] }),
+        makeReport({ id: 'r2', type: 'cancelled', curriculumIds: ['l2'] }),
+      ],
+    };
+    const fromV5 = migrateAppData(5, v5);
+    expect(isAppData(fromV5)).toBe(true);
+    expect(fromV5).toMatchObject({ students: [{ materials: ['Book 2'] }] });
 
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();

@@ -4,6 +4,7 @@ import {
   isRecord,
 } from '../../shared/validation';
 import { isTaught, type LessonReport } from '../lessons/model';
+import type { Student } from '../students/model';
 
 /** Lição do material usado pela professora (catálogo). */
 export interface CurriculumLesson {
@@ -77,4 +78,34 @@ export function nextOrder(
         .map((lesson) => lesson.order),
     ) + 1
   );
+}
+
+/**
+ * Materiais que aparecem para o aluno: os escolhidos para ele e, para não
+ * esconder o que já foi registrado, os das lições indicadas em `keep`.
+ */
+export function groupsForStudent(
+  groups: readonly { material: string; lessons: CurriculumLesson[] }[],
+  student: Student,
+  keep: readonly string[] = [],
+): { material: string; lessons: CurriculumLesson[] }[] {
+  return groups.filter(
+    (group) =>
+      student.materials.includes(group.material) ||
+      group.lessons.some((lesson) => keep.includes(lesson.id)),
+  );
+}
+
+/** Materiais das lições indicadas, sem repetir. */
+export function materialsOf(
+  lessons: readonly CurriculumLesson[],
+  lessonIds: readonly string[],
+): string[] {
+  return [
+    ...new Set(
+      lessons
+        .filter((lesson) => lessonIds.includes(lesson.id))
+        .map((lesson) => lesson.material),
+    ),
+  ];
 }

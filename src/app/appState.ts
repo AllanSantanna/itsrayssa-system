@@ -27,7 +27,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 5;
+export const APP_STATE_VERSION = 6;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -142,6 +142,32 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
     mapStudents(data, (student) => ({ ...student, hasContract: true })),
   // Receitas de escolas de inglês.
   4: (data) => ({ ...data, schools: [], schoolPayments: [] }),
+  // Materiais por aluno: começam com os materiais das lições que o aluno já
+  // fez, para nada sumir da ficha dele.
+  5: (data) => {
+    const materialOf = new Map<unknown, unknown>(
+      (Array.isArray(data.curriculum) ? data.curriculum : [])
+        .filter(isRecord)
+        .map((lesson) => [lesson.id, lesson.material]),
+    );
+    const reports = (Array.isArray(data.reports) ? data.reports : []).filter(
+      isRecord,
+    );
+    return mapStudents(data, (student) => {
+      const materials = new Set<string>();
+      for (const report of reports) {
+        if (report.studentId !== student.id || report.type === 'cancelled')
+          continue;
+        for (const id of Array.isArray(report.curriculumIds)
+          ? report.curriculumIds
+          : []) {
+          const material = materialOf.get(id);
+          if (typeof material === 'string' && material) materials.add(material);
+        }
+      }
+      return { ...student, materials: [...materials].sort() };
+    });
+  },
 };
 
 /**

@@ -1,24 +1,45 @@
+import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
+import { setStudentMaterials } from '../../app/commands';
+import type { Commit } from '../../app/useAppState';
 import type { Student } from '../students/model';
 import { Badge } from '../../shared/components/Badge';
+import { Checkbox } from '../../shared/components/Checkbox';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { Icon } from '../../shared/components/Icon';
+import { Notice } from '../../shared/components/Notice';
 import { ProgressBar } from '../../shared/components/ProgressBar';
 import { formatDate } from '../../shared/dates/civilDate';
-import { groupByMaterial, lessonsDone } from './model';
+import { groupByMaterial, groupsForStudent, lessonsDone } from './model';
 
-/** Aba Lições da ficha: o que o aluno já fez de cada material. */
+/**
+ * Aba Lições da ficha: escolha dos materiais que o aluno usa e o que ele já
+ * fez de cada um. Material não escolhido não aparece para o aluno.
+ */
 export function StudentLessons({
   data,
+  commit,
   student,
 }: {
   data: AppData;
+  commit: Commit;
   student: Student;
 }) {
-  const groups = groupByMaterial(data.curriculum);
+  const [problem, setProblem] = useState(false);
+  const allGroups = groupByMaterial(data.curriculum);
+  const groups = groupsForStudent(allGroups, student);
   const done = lessonsDone(data.reports, student.id);
-  if (groups.length === 0)
+
+  async function toggle(material: string, chosen: boolean) {
+    const next = chosen
+      ? [...student.materials, material]
+      : student.materials.filter((item) => item !== material);
+    setProblem(
+      !(await commit((state) => setStudentMaterials(state, student.id, next))),
+    );
+  }
+  if (allGroups.length === 0)
     return (
       <section className="card">
         <EmptyState
@@ -40,6 +61,38 @@ export function StudentLessons({
     );
   return (
     <div className="stack">
+      <section className="card" aria-labelledby="student-materials">
+        <h2 id="student-materials">Materiais deste aluno</h2>
+        <p className="text-muted">
+          Só as lições dos materiais marcados aparecem para {student.name} no
+          relatório de aula e nesta aba.
+        </p>
+        {problem && (
+          <Notice tone="error" live>
+            Não foi possível salvar os materiais. Tente de novo.
+          </Notice>
+        )}
+        <fieldset className="material-picker">
+          <legend className="sr-only">Materiais de {student.name}</legend>
+          {allGroups.map((group) => (
+            <Checkbox
+              key={group.material}
+              label={group.material}
+              description={`${group.lessons.length} ${group.lessons.length === 1 ? 'lição' : 'lições'}`}
+              checked={student.materials.includes(group.material)}
+              onChange={(chosen) => void toggle(group.material, chosen)}
+            />
+          ))}
+        </fieldset>
+      </section>
+      {groups.length === 0 && (
+        <section className="card">
+          <EmptyState icon="book" title="Nenhum material escolhido">
+            Marque acima os materiais que {student.name} usa para acompanhar o
+            progresso das lições.
+          </EmptyState>
+        </section>
+      )}
       {groups.map((group) => {
         const count = group.lessons.filter((lesson) =>
           done.has(lesson.id),
