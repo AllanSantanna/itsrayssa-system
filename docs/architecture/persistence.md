@@ -67,14 +67,14 @@ retira dos relatórios que a citavam e dos alunos.
 | Versão | Publicada em | Mudança                                                                                                                                                                             |
 | ------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1      | 1.0.0        | Formato inicial                                                                                                                                                                     |
-| 2      | A publicar   | `vacations` (começa vazio na migração)                                                                                                                                              |
-| 3      | A publicar   | `Student.renewal` (começa `null`)                                                                                                                                                   |
-| 4      | A publicar   | `Student.hasContract` (começa `true`)                                                                                                                                               |
-| 5      | A publicar   | `schools` e `schoolPayments` (começam vazios)                                                                                                                                       |
-| 6      | A publicar   | `Student.materials` (começa com os materiais das lições já feitas); substituído na versão 7                                                                                         |
-| 7      | A publicar   | `Student.lessonIds` (lições escolhidas, uma a uma; os materiais marcados viram suas lições)                                                                                         |
-| 8      | A publicar   | `School` ganha contato, CNPJ, endereço, início da parceria (o mês do primeiro recebimento), valor combinado (começa 0: sem previsto), dia do pagamento (10), observações e situação |
-| 9      | A publicar   | `timeOff` (férias da professora; começa vazio)                                                                                                                                      |
+| 2      | 1.1.0        | `vacations` (começa vazio na migração)                                                                                                                                              |
+| 3      | 1.1.0        | `Student.renewal` (começa `null`)                                                                                                                                                   |
+| 4      | 1.1.0        | `Student.hasContract` (começa `true`)                                                                                                                                               |
+| 5      | 1.1.0        | `schools` e `schoolPayments` (começam vazios)                                                                                                                                       |
+| 6      | 1.1.0        | `Student.materials` (começa com os materiais das lições já feitas); substituído na versão 7                                                                                         |
+| 7      | 1.1.0        | `Student.lessonIds` (lições escolhidas, uma a uma; os materiais marcados viram suas lições)                                                                                         |
+| 8      | 1.1.0        | `School` ganha contato, CNPJ, endereço, início da parceria (o mês do primeiro recebimento), valor combinado (começa 0: sem previsto), dia do pagamento (10), observações e situação |
+| 9      | 1.1.0        | `timeOff` (férias da professora; começa vazio)                                                                                                                                      |
 
 As migrações ficam em `MIGRATIONS` ([appState.ts](../../src/app/appState.ts)),
 um passo por versão de origem, aplicados em sequência por `migrateAppData`.
