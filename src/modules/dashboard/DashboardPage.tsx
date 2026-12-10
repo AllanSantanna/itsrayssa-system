@@ -58,9 +58,9 @@ export function DashboardPage({
   const month = monthOf(today);
   const active = data.students.filter((student) => student.status === 'active');
   const totals = monthTotals(
-    chargesForMonth(data.students, data.payments, month, today),
+    chargesForMonth(data.students, data, month, today),
   );
-  const open = openCharges(data.students, data.payments, today);
+  const open = openCharges(data.students, data, today);
   const invoices = invoicesToIssue(data.students, data.payments);
   const birthdays = upcomingBirthdays(data.students, today, 30);
   const contracts = active

@@ -1,4 +1,9 @@
-import { isPaymentRecord, type PaymentRecord } from '../modules/billing/model';
+import {
+  isPaymentRecord,
+  isVacationMonth,
+  type PaymentRecord,
+  type VacationMonth,
+} from '../modules/billing/model';
 import {
   isCurriculumLesson,
   type CurriculumLesson,
@@ -16,7 +21,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 1;
+export const APP_STATE_VERSION = 2;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -24,6 +29,8 @@ export interface AppData {
   reports: LessonReport[];
   curriculum: CurriculumLesson[];
   payments: PaymentRecord[];
+  /** Meses de férias: o aluno não paga a mensalidade desse mês. */
+  vacations: VacationMonth[];
   /** Momento (ISO) da última exportação de backup; `null` se nunca houve. */
   lastBackupAt: string | null;
 }
@@ -34,6 +41,7 @@ export function createInitialData(): AppData {
     reports: [],
     curriculum: [],
     payments: [],
+    vacations: [],
     lastBackupAt: null,
   };
 }
@@ -57,6 +65,7 @@ export function isAppData(value: unknown): value is AppData {
     !listOf(value.reports, isLessonReport) ||
     !listOf(value.curriculum, isCurriculumLesson) ||
     !listOf(value.payments, isPaymentRecord) ||
+    !listOf(value.vacations, isVacationMonth) ||
     !(value.lastBackupAt === null || isIsoDateTime(value.lastBackupAt))
   )
     return false;
@@ -65,9 +74,20 @@ export function isAppData(value: unknown): value is AppData {
   const months = new Set(
     value.payments.map((payment) => `${payment.studentId}|${payment.month}`),
   );
+  const vacationMonths = new Set(
+    value.vacations.map(
+      (vacation) => `${vacation.studentId}|${vacation.month}`,
+    ),
+  );
   return (
     months.size === value.payments.length &&
     value.payments.every((payment) => students.has(payment.studentId)) &&
+    vacationMonths.size === value.vacations.length &&
+    value.vacations.every(
+      (vacation) =>
+        students.has(vacation.studentId) &&
+        !months.has(`${vacation.studentId}|${vacation.month}`),
+    ) &&
     value.reports.every(
       (report) =>
         students.has(report.studentId) &&
@@ -76,9 +96,36 @@ export function isAppData(value: unknown): value is AppData {
   );
 }
 
+type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
+
+/**
+ * Passos de migração: a chave é a versão de origem e o passo produz os dados
+ * da versão seguinte. Nunca altere um passo já publicado; acrescente outro.
+ */
+const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // 1.0.x → meses de férias.
+  1: (data) => ({ ...data, vacations: [] }),
+};
+
+/**
+ * Converte dados de uma versão anterior para a atual, passo a passo. Retorna
+ * `undefined` para versão desconhecida; a validação final fica com
+ * `isAppData`.
+ */
+export function migrateAppData(fromVersion: number, data: unknown): unknown {
+  if (!isRecord(data) || fromVersion < 1 || fromVersion >= APP_STATE_VERSION)
+    return undefined;
+  let current: Record<string, unknown> = data;
+  for (let version = fromVersion; version < APP_STATE_VERSION; version++) {
+    const step = MIGRATIONS[version];
+    if (!step) return undefined;
+    current = step(current);
+  }
+  return current;
+}
+
 export const appStateSchema: StateSchema<AppData> = {
   version: APP_STATE_VERSION,
-  // Nenhuma versão anterior publicada.
-  migrate: () => undefined,
+  migrate: migrateAppData,
   isValid: isAppData,
 };

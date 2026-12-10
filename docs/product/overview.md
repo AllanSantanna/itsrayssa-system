@@ -22,15 +22,15 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
 
 ## O que o sistema faz
 
-| Área       | Funcionalidades                                                                                                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Início     | Saudação, números do mês, mensalidades em aberto, aniversários nos próximos 30 dias, contratos para renovar, NF a emitir, últimas aulas e lembrete de backup                                        |
-| Alunos     | Cadastro manual ou importado do contrato em PDF (nome, telefone, e-mail, aniversário, início e duração do contrato, dia do pagamento, mensalidade, NF, caderno online, observações), busca e filtro |
-| Ficha      | Resumo com atalhos de WhatsApp, ligação e e-mail; abas de aulas, lições feitas e financeiro                                                                                                         |
-| Aulas      | Relatório com tipo (aula normal, reposição, cancelamento), o que vimos, lições do catálogo, desempenho, português em aula, homework, tarefa, caderno e notas                                        |
-| Lições     | Catálogo por material (várias lições de uma vez, uma por linha) e progresso de cada aluno, com a próxima lição sugerida                                                                             |
-| Financeiro | Mensalidades do mês calculadas pelo contrato (com busca, filtros e ordenação), registro de pagamento, atrasos de meses anteriores e notas fiscais a emitir (com contador no menu)                   |
-| Ajustes    | Backup, restauração e proteção do armazenamento; tema claro ou escuro                                                                                                                               |
+| Área       | Funcionalidades                                                                                                                                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Início     | Saudação, números do mês, mensalidades em aberto, aniversários nos próximos 30 dias, contratos para renovar, NF a emitir, últimas aulas e lembrete de backup                                                      |
+| Alunos     | Cadastro manual ou importado do contrato em PDF (nome, telefone, e-mail, aniversário, início e duração do contrato, dia do pagamento, mensalidade, NF, caderno online, observações), busca e filtro               |
+| Ficha      | Resumo com atalhos de WhatsApp, ligação e e-mail; abas de aulas, lições feitas e financeiro                                                                                                                       |
+| Aulas      | Relatório com tipo (aula normal, reposição, cancelamento), o que vimos, lições do catálogo, desempenho, português em aula, homework, tarefa, caderno e notas                                                      |
+| Lições     | Catálogo por material (várias lições de uma vez, uma por linha) e progresso de cada aluno, com a próxima lição sugerida                                                                                           |
+| Financeiro | Mensalidades do mês calculadas pelo contrato (com busca, filtros e ordenação), registro de pagamento ou de férias (mês sem cobrança), atrasos de meses anteriores e notas fiscais a emitir (com contador no menu) |
+| Ajustes    | Backup, restauração e proteção do armazenamento; tema claro ou escuro                                                                                                                                             |
 
 ### Interpretações a confirmar com a professora (hipóteses)
 
@@ -40,6 +40,8 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
   4 níveis (Nenhum a Muito).
 - A mensalidade vence todo mês no dia informado, do mês de início até o mês do
   fim do contrato; aluno inativo não gera mensalidade nova.
+- Férias valem para um mês inteiro: a mensalidade daquele mês não é cobrada,
+  não entra no previsto nem conta como atraso. Pagar o mês desfaz as férias.
 - Aula cancelada guarda só o motivo e não conta como aula dada nem como lição
   feita.
 

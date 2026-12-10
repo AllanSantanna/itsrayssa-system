@@ -397,6 +397,48 @@ describe('financeiro', () => {
     ).toBeInTheDocument();
   });
 
+  it('marca um mês como férias e desfaz', async () => {
+    const repository = await seeded({ students, payments });
+    await renderApp(repository, '/financeiro');
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Registrar pagamento: Bea/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { hidden: true });
+    fireEvent.click(
+      within(dialog).getByRole('radio', {
+        name: 'Férias (não paga)',
+        hidden: true,
+      }),
+    );
+    expect(
+      within(dialog).queryByLabelText('Valor recebido', { selector: 'input' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await screen.findByText(/^Férias de Bea Exemplo/),
+    ).toBeInTheDocument();
+    const region = screen.getByRole('region', { name: /^Mensalidades de/ });
+    expect(within(region).getByText('Férias')).toBeInTheDocument();
+    expect(
+      within(region).getByRole('radio', { name: 'A receber (0)' }),
+    ).toBeInTheDocument();
+    let stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.vacations).toMatchObject([{ studentId: 'bea', month }]);
+
+    fireEvent.click(
+      within(region).getByRole('button', { name: /^Desfazer férias: Bea/ }),
+    );
+    expect(
+      await screen.findByText(/^Férias de Bea Exemplo .* desfeitas/),
+    ).toBeInTheDocument();
+    stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.vacations).toEqual([]);
+  });
+
   it('mostra as notas fiscais a emitir no menu e no Financeiro', async () => {
     await renderApp(await seeded({ students, payments }), '/financeiro');
     expect(

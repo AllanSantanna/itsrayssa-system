@@ -30,7 +30,7 @@ export function StudentsPage({ data }: { data: AppData }) {
   const [filter, setFilter] = useState<Filter>('active');
   const today = todayIso();
   const charges = new Map(
-    chargesForMonth(data.students, data.payments, monthOf(today), today).map(
+    chargesForMonth(data.students, data, monthOf(today), today).map(
       (charge) => [charge.student.id, charge],
     ),
   );

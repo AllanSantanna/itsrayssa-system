@@ -2,7 +2,7 @@
  * Comandos puros sobre o estado: recebem `AppData`, retornam um novo
  * `AppData` e nunca alteram o original. As telas os aplicam com `commit`.
  */
-import type { PaymentRecord } from '../modules/billing/model';
+import type { PaymentRecord, VacationMonth } from '../modules/billing/model';
 import type { CurriculumLesson } from '../modules/curriculum/model';
 import { nextOrder } from '../modules/curriculum/model';
 import type { LessonReport } from '../modules/lessons/model';
@@ -30,6 +30,9 @@ export function deleteStudent(data: AppData, studentId: string): AppData {
     reports: data.reports.filter((report) => report.studentId !== studentId),
     payments: data.payments.filter(
       (payment) => payment.studentId !== studentId,
+    ),
+    vacations: data.vacations.filter(
+      (vacation) => vacation.studentId !== studentId,
     ),
   };
 }
@@ -93,7 +96,10 @@ export function deleteCurriculumLesson(
 
 /* ---------- Mensalidades ---------- */
 
-/** Registra o pagamento do mês (substitui um registro anterior do mesmo mês). */
+/**
+ * Registra o pagamento do mês (substitui um registro anterior do mesmo mês).
+ * Um mês pago deixa de ser de férias.
+ */
 export function recordPayment(
   data: AppData,
   payment: Omit<PaymentRecord, 'id' | 'invoiceIssued'> &
@@ -111,7 +117,43 @@ export function recordPayment(
     amountCents: payment.amountCents,
     paidOn: payment.paidOn,
   };
-  return { ...data, payments: upsert(data.payments, record) };
+  return {
+    ...data,
+    payments: upsert(data.payments, record),
+    vacations: withoutVacation(
+      data.vacations,
+      payment.studentId,
+      payment.month,
+    ),
+  };
+}
+
+function withoutVacation(
+  vacations: readonly VacationMonth[],
+  studentId: string,
+  month: string,
+): VacationMonth[] {
+  return vacations.filter(
+    (vacation) => vacation.studentId !== studentId || vacation.month !== month,
+  );
+}
+
+/**
+ * Marca (ou desmarca) o mês como férias: o aluno não paga a mensalidade.
+ * Só vale para mês sem pagamento registrado.
+ */
+export function setVacation(
+  data: AppData,
+  studentId: string,
+  month: string,
+  onVacation: boolean,
+): AppData {
+  const rest = withoutVacation(data.vacations, studentId, month);
+  const paid = data.payments.some(
+    (payment) => payment.studentId === studentId && payment.month === month,
+  );
+  if (!onVacation || paid) return { ...data, vacations: rest };
+  return { ...data, vacations: [...rest, { id: newId(), studentId, month }] };
 }
 
 export function deletePayment(data: AppData, paymentId: string): AppData {

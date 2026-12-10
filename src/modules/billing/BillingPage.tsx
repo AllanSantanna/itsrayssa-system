@@ -60,7 +60,7 @@ export function BillingPage({
   const [term, setTerm] = useState('');
   const today = todayIso();
   const month = requested ?? monthOf(today);
-  const charges = chargesForMonth(data.students, data.payments, month, today);
+  const charges = chargesForMonth(data.students, data, month, today);
   const totals = monthTotals(charges);
   const counts = countByFilter(charges);
   const visible = filterCharges(charges, filter, term, order);
@@ -68,7 +68,7 @@ export function BillingPage({
     value,
     label: `${filterLabels[value]} (${counts[value]})`,
   }));
-  const earlier = openCharges(data.students, data.payments, today).filter(
+  const earlier = openCharges(data.students, data, today).filter(
     (charge) => charge.month < month,
   );
   const invoices = invoicesToIssue(data.students, data.payments);

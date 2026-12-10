@@ -35,9 +35,32 @@ export function isPaymentRecord(value: unknown): value is PaymentRecord {
   );
 }
 
-export type ChargeStatus = 'paid' | 'pending' | 'late';
+/** Mês em que o aluno está de férias e não paga a mensalidade. */
+export interface VacationMonth {
+  id: string;
+  studentId: string;
+  /** Mês de referência `AAAA-MM`. */
+  month: string;
+}
 
-/** Mensalidade de um aluno num mês: esperada, paga ou atrasada. */
+export function isVacationMonth(value: unknown): value is VacationMonth {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value.id) &&
+    isNonEmptyString(value.studentId) &&
+    isIsoMonth(value.month)
+  );
+}
+
+/** Registros financeiros dos alunos (o `AppData` atende a esta forma). */
+export interface Ledger {
+  payments: readonly PaymentRecord[];
+  vacations: readonly VacationMonth[];
+}
+
+export type ChargeStatus = 'paid' | 'pending' | 'late' | 'vacation';
+
+/** Mensalidade de um aluno num mês: esperada, paga, atrasada ou de férias. */
 export interface Charge {
   student: Student;
   month: string;
@@ -63,6 +86,7 @@ function chargeOf(
   student: Student,
   month: string,
   payment: PaymentRecord | undefined,
+  vacation: boolean,
   today: string,
 ): Charge {
   const dueDate = dayInMonth(month, student.paymentDay);
@@ -71,7 +95,13 @@ function chargeOf(
     month,
     dueDate,
     amountCents: payment?.amountCents ?? student.monthlyFeeCents,
-    status: payment ? 'paid' : today > dueDate ? 'late' : 'pending',
+    status: payment
+      ? 'paid'
+      : vacation
+        ? 'vacation'
+        : today > dueDate
+          ? 'late'
+          : 'pending',
     payment: payment ?? null,
     invoicePending: !!payment && student.needsInvoice && !payment.invoiceIssued,
   };
@@ -86,26 +116,34 @@ function paymentIndex(payments: readonly PaymentRecord[]) {
   );
 }
 
+function vacationIndex(vacations: readonly VacationMonth[]) {
+  return new Set(
+    vacations.map((vacation) => `${vacation.studentId}|${vacation.month}`),
+  );
+}
+
 /**
  * Cobranças de um mês: alunos ativos com o mês no período cobrado e
  * qualquer pagamento registrado no mês (mesmo de aluno inativo).
  */
 export function chargesForMonth(
   students: readonly Student[],
-  payments: readonly PaymentRecord[],
+  ledger: Ledger,
   month: string,
   today: string,
 ): Charge[] {
-  const paid = paymentIndex(payments);
+  const paid = paymentIndex(ledger.payments);
+  const vacations = vacationIndex(ledger.vacations);
   return students
     .filter(
       (student) =>
         paid.has(`${student.id}|${month}`) ||
         billingMonths(student, today).includes(month),
     )
-    .map((student) =>
-      chargeOf(student, month, paid.get(`${student.id}|${month}`), today),
-    )
+    .map((student) => {
+      const key = `${student.id}|${month}`;
+      return chargeOf(student, month, paid.get(key), vacations.has(key), today);
+    })
     .sort((a, b) =>
       a.dueDate === b.dueDate
         ? a.student.name.localeCompare(b.student.name, 'pt-BR')
@@ -116,11 +154,14 @@ export function chargesForMonth(
 /** Todas as cobranças de um aluno (pagas e em aberto), do mês mais recente. */
 export function chargesOfStudent(
   student: Student,
-  payments: readonly PaymentRecord[],
+  ledger: Ledger,
   today: string,
 ): Charge[] {
-  const own = payments.filter((payment) => payment.studentId === student.id);
+  const own = ledger.payments.filter(
+    (payment) => payment.studentId === student.id,
+  );
   const paid = paymentIndex(own);
+  const vacations = vacationIndex(ledger.vacations);
   const months = new Set([
     ...billingMonths(student, today),
     ...own.map((payment) => payment.month),
@@ -128,20 +169,26 @@ export function chargesOfStudent(
   return [...months]
     .sort()
     .reverse()
-    .map((month) =>
-      chargeOf(student, month, paid.get(`${student.id}|${month}`), today),
-    );
+    .map((month) => {
+      const key = `${student.id}|${month}`;
+      return chargeOf(student, month, paid.get(key), vacations.has(key), today);
+    });
+}
+
+/** Mensalidade que ainda espera pagamento (pendente ou atrasada). */
+export function isOpen(charge: Charge): boolean {
+  return charge.status === 'pending' || charge.status === 'late';
 }
 
 /** Cobranças em aberto (pendentes e atrasadas) de todos os alunos. */
 export function openCharges(
   students: readonly Student[],
-  payments: readonly PaymentRecord[],
+  ledger: Ledger,
   today: string,
 ): Charge[] {
   return students
-    .flatMap((student) => chargesOfStudent(student, payments, today))
-    .filter((charge) => charge.status !== 'paid')
+    .flatMap((student) => chargesOfStudent(student, ledger, today))
+    .filter(isOpen)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
 
@@ -171,14 +218,14 @@ export function invoicesToIssue(
     .sort((a, b) => a.payment.paidOn.localeCompare(b.payment.paidOn));
 }
 
-/** Totais de um mês: previsto, recebido e em aberto. */
+/** Totais de um mês: previsto, recebido e em aberto. Férias não contam. */
 export function monthTotals(charges: readonly Charge[]) {
   const sum = (items: readonly Charge[]) =>
     items.reduce((total, charge) => total + charge.amountCents, 0);
   const paid = charges.filter((charge) => charge.status === 'paid');
-  const open = charges.filter((charge) => charge.status !== 'paid');
+  const open = charges.filter(isOpen);
   return {
-    expectedCents: sum(charges),
+    expectedCents: sum(paid) + sum(open),
     receivedCents: sum(paid),
     openCents: sum(open),
     lateCount: open.filter((charge) => charge.status === 'late').length,
@@ -203,7 +250,7 @@ function matchesFilter(charge: Charge, filter: ChargeFilter): boolean {
     case 'all':
       return true;
     case 'open':
-      return charge.status === 'pending' || charge.status === 'late';
+      return isOpen(charge);
     case 'late':
       return charge.status === 'late';
     case 'paid':

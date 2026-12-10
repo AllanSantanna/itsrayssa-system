@@ -18,7 +18,7 @@ export function StudentBilling({
   commit: Commit;
   student: Student;
 }) {
-  const charges = chargesOfStudent(student, data.payments, todayIso());
+  const charges = chargesOfStudent(student, data, todayIso());
   const totals = monthTotals(charges);
   const invoices = charges.filter((charge) => charge.invoicePending).length;
   return (

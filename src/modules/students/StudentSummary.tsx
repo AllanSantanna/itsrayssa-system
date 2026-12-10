@@ -1,5 +1,5 @@
 import type { AppData } from '../../app/appState';
-import { chargesOfStudent } from '../billing/model';
+import { chargesOfStudent, isOpen } from '../billing/model';
 import { lessonsDone } from '../curriculum/model';
 import { isTaught, reportsOf } from '../lessons/model';
 import { ButtonLink } from '../../shared/components/ButtonLink';
@@ -26,9 +26,7 @@ export function StudentSummary({
   const today = todayIso();
   const reports = reportsOf(data.reports, student.id);
   const taught = reports.filter(isTaught);
-  const open = chargesOfStudent(student, data.payments, today).filter(
-    (charge) => charge.status !== 'paid',
-  );
+  const open = chargesOfStudent(student, data, today).filter(isOpen);
   const whatsapp = whatsappUrl(student.phone);
   const birthday = student.birthday
     ? nextBirthday(student.birthday, today)

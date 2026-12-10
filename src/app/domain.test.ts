@@ -19,7 +19,13 @@ import {
   whatsappUrl,
 } from '../modules/students/model';
 import { makeReport, makeStudent } from '../test/fixtures';
-import { createInitialData, isAppData, type AppData } from './appState';
+import {
+  APP_STATE_VERSION,
+  createInitialData,
+  isAppData,
+  migrateAppData,
+  type AppData,
+} from './appState';
 import {
   addCurriculumLessons,
   deleteCurriculumLesson,
@@ -28,6 +34,7 @@ import {
   saveReport,
   saveStudent,
   setInvoiceIssued,
+  setVacation,
 } from './commands';
 
 const today = '2026-12-08';
@@ -118,7 +125,7 @@ describe('mensalidades', () => {
       amountCents: 45000,
       paidOn: '2026-10-30',
     });
-    const charges = chargesOfStudent(student, data.payments, today);
+    const charges = chargesOfStudent(student, data, today);
     expect(
       charges.map((charge) => [charge.month, charge.status, charge.dueDate]),
     ).toEqual([
@@ -127,11 +134,9 @@ describe('mensalidades', () => {
       ['2026-10', 'paid', '2026-10-31'],
     ]);
     expect(charges[2]!.amountCents).toBe(45000);
-    expect(openCharges(data.students, data.payments, today)).toHaveLength(2);
+    expect(openCharges(data.students, data, today)).toHaveLength(2);
     expect(
-      monthTotals(
-        chargesForMonth(data.students, data.payments, '2026-11', today),
-      ),
+      monthTotals(chargesForMonth(data.students, data, '2026-11', today)),
     ).toEqual({
       expectedCents: 50000,
       receivedCents: 0,
@@ -151,8 +156,7 @@ describe('mensalidades', () => {
     });
     expect(invoicesToIssue(data.students, data.payments)).toHaveLength(1);
     expect(
-      chargesForMonth(data.students, data.payments, '2026-12', today)[0]!
-        .invoicePending,
+      chargesForMonth(data.students, data, '2026-12', today)[0]!.invoicePending,
     ).toBe(true);
     data = setInvoiceIssued(data, data.payments[0]!.id, true);
     expect(invoicesToIssue(data.students, data.payments)).toHaveLength(0);
@@ -179,12 +183,7 @@ describe('mensalidades', () => {
       amountCents: 1,
       paidOn: '2026-12-01',
     });
-    const charges = chargesForMonth(
-      data.students,
-      data.payments,
-      '2026-12',
-      today,
-    );
+    const charges = chargesForMonth(data.students, data, '2026-12', today);
     const ids = (items: readonly { student: { id: string } }[]) =>
       items.map((item) => item.student.id);
     expect(countByFilter(charges)).toEqual({
@@ -205,6 +204,41 @@ describe('mensalidades', () => {
     expect(ids(filterCharges(charges, 'late', '', 'due'))).toEqual(['bea']);
     expect(ids(filterCharges(charges, 'invoice', '', 'due'))).toEqual(['ana']);
     expect(ids(filterCharges(charges, 'all', 'béa', 'due'))).toEqual(['bea']);
+  });
+
+  it('mês de férias não é cobrado nem conta como atraso', () => {
+    let data = saveStudent(createInitialData(), student);
+    data = setVacation(data, student.id, '2026-11', true);
+    const november = chargesForMonth(data.students, data, '2026-11', today);
+    expect(november[0]!.status).toBe('vacation');
+    expect(monthTotals(november)).toEqual({
+      expectedCents: 0,
+      receivedCents: 0,
+      openCents: 0,
+      lateCount: 0,
+    });
+    expect(
+      openCharges(data.students, data, today).map((charge) => charge.month),
+    ).toEqual(['2026-10', '2026-12']);
+    expect(isAppData(data)).toBe(true);
+
+    // Marcar de novo não duplica; pagar o mês tira as férias.
+    data = setVacation(data, student.id, '2026-11', true);
+    expect(data.vacations).toHaveLength(1);
+    data = recordPayment(data, {
+      studentId: student.id,
+      month: '2026-11',
+      amountCents: 50000,
+      paidOn: '2026-11-30',
+    });
+    expect(data.vacations).toEqual([]);
+    // Mês pago não vira férias.
+    data = setVacation(data, student.id, '2026-11', true);
+    expect(data.vacations).toEqual([]);
+
+    data = setVacation(data, student.id, '2026-10', true);
+    data = setVacation(data, student.id, '2026-10', false);
+    expect(data.vacations).toEqual([]);
   });
 
   it('registrar de novo o mesmo mês substitui, sem duplicar', () => {
@@ -254,6 +288,43 @@ describe('lições', () => {
 });
 
 describe('estado', () => {
+  it('migra dados da versão 1 (sem férias) para a atual', () => {
+    const v1: Record<string, unknown> = {
+      ...saveStudent(createInitialData(), makeStudent()),
+    };
+    delete v1.vacations;
+    expect(isAppData(v1)).toBe(false);
+    const migrated = migrateAppData(1, v1);
+    expect(isAppData(migrated)).toBe(true);
+    expect(migrated).toMatchObject({ vacations: [] });
+    expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
+    expect(migrateAppData(0, v1)).toBeUndefined();
+  });
+
+  it('recusa férias em mês pago, duplicadas ou de aluno inexistente', () => {
+    let base = saveStudent(createInitialData(), makeStudent());
+    base = recordPayment(base, {
+      studentId: 'aluno-1',
+      month: '2026-12',
+      amountCents: 1,
+      paidOn: today,
+    });
+    const vacation = { id: 'f1', studentId: 'aluno-1', month: '2026-11' };
+    expect(isAppData({ ...base, vacations: [vacation] })).toBe(true);
+    expect(
+      isAppData({ ...base, vacations: [{ ...vacation, month: '2026-12' }] }),
+    ).toBe(false);
+    expect(
+      isAppData({ ...base, vacations: [vacation, { ...vacation, id: 'f2' }] }),
+    ).toBe(false);
+    expect(
+      isAppData({
+        ...base,
+        vacations: [{ ...vacation, studentId: 'nao-existe' }],
+      }),
+    ).toBe(false);
+  });
+
   it('excluir aluno remove relatórios e pagamentos dele', () => {
     let data = saveStudent(createInitialData(), makeStudent());
     data = saveStudent(data, makeStudent({ id: 'outro', name: 'Outro Aluno' }));
@@ -264,8 +335,10 @@ describe('estado', () => {
       amountCents: 1,
       paidOn: today,
     });
+    data = setVacation(data, 'aluno-1', '2026-11', true);
     data = deleteStudent(data, 'aluno-1');
     expect(data.students.map((student) => student.id)).toEqual(['outro']);
+    expect(data.vacations).toEqual([]);
     expect(data.reports).toEqual([]);
     expect(data.payments).toEqual([]);
     expect(isAppData(data)).toBe(true);
