@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { AppLink } from '../../app/AppLink';
-import { deletePayment, setInvoiceIssued } from '../../app/commands';
+import {
+  deletePayment,
+  setInvoiceIssued,
+  setVacation,
+} from '../../app/commands';
 import type { Commit } from '../../app/useAppState';
 import { initials } from '../students/model';
 import { Avatar } from '../../shared/components/Avatar';
@@ -40,6 +44,17 @@ export function ChargeList({
     if (saved)
       setMessage(
         `Pagamento de ${charge.student.name} (${formatMonth(charge.month)}) desfeito.`,
+      );
+  }
+
+  async function endVacation(charge: Charge) {
+    setMessage(null);
+    const saved = await commit((state) =>
+      setVacation(state, charge.student.id, charge.month, false),
+    );
+    if (saved)
+      setMessage(
+        `Férias de ${charge.student.name} (${formatMonth(charge.month)}) desfeitas. A mensalidade voltou a ficar em aberto.`,
       );
   }
 
@@ -86,10 +101,13 @@ export function ChargeList({
                 )}
                 <span className="list-row__meta">
                   {show === 'both' && `${formatMonth(charge.month)} · `}
-                  {formatCents(charge.amountCents)} ·{' '}
-                  {charge.payment
-                    ? `pago em ${formatDate(charge.payment.paidOn)}`
-                    : `vence em ${formatDate(charge.dueDate)}`}
+                  {charge.status === 'vacation'
+                    ? 'férias, sem cobrança'
+                    : `${formatCents(charge.amountCents)} · ${
+                        charge.payment
+                          ? `pago em ${formatDate(charge.payment.paidOn)}`
+                          : `vence em ${formatDate(charge.dueDate)}`
+                      }`}
                 </span>
               </div>
               <div className="list-row__side">
@@ -111,7 +129,15 @@ export function ChargeList({
                     }}
                   />
                 )}
-                {charge.payment ? (
+                {charge.status === 'vacation' ? (
+                  <Button
+                    variant="text"
+                    aria-label={`Desfazer férias: ${what}`}
+                    onClick={() => void endVacation(charge)}
+                  >
+                    Desfazer férias
+                  </Button>
+                ) : charge.payment ? (
                   <Button
                     variant="text"
                     aria-label={`Desfazer pagamento: ${what}`}
@@ -141,9 +167,13 @@ export function ChargeList({
           charge={paying}
           commit={commit}
           onClose={(saved) => {
-            if (saved)
+            if (saved === 'paid')
               setMessage(
                 `Pagamento de ${paying.student.name} (${formatMonth(paying.month)}) registrado.`,
+              );
+            if (saved === 'vacation')
+              setMessage(
+                `Férias de ${paying.student.name} em ${formatMonth(paying.month)}: sem cobrança neste mês.`,
               );
             setPaying(null);
           }}

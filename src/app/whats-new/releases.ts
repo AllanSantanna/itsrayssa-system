@@ -132,4 +132,67 @@ export const releases: readonly Release[] = [
       },
     ],
   },
+  {
+    id: '2026-12-10',
+    version: '1.1.0',
+    groups: [
+      {
+        title: 'Escolas',
+        items: [
+          {
+            id: 'schools-tab',
+            title: 'Aba Escolas',
+            description:
+              'Cadastre as escolas de inglês com contato, CNPJ e valor combinado, e veja o que cada uma pagou ou está atrasado.',
+            icon: 'school',
+          },
+        ],
+      },
+      {
+        title: 'Alunos e lições',
+        items: [
+          {
+            id: 'contracts-flexible',
+            title: 'Renovação e aluno sem contrato',
+            description:
+              'Responda se o aluno vai renovar quando o contrato estiver acabando, e cadastre alunos sem contrato e sem mensalidade.',
+            icon: 'users',
+          },
+          {
+            id: 'student-lessons',
+            title: 'Lições escolhidas por aluno',
+            description:
+              'Escolha na ficha quais lições cada aluno faz. Só elas aparecem para ele no relatório de aula.',
+            icon: 'book',
+          },
+        ],
+      },
+      {
+        title: 'Financeiro',
+        items: [
+          {
+            id: 'billing-filters',
+            title: 'Filtros e notas no menu',
+            description:
+              'Busque e filtre as mensalidades do mês. O menu mostra quantas notas fiscais faltam emitir.',
+            icon: 'search',
+          },
+          {
+            id: 'billing-calendar',
+            title: 'Calendário e férias',
+            description:
+              'Veja os vencimentos num calendário, marque nele as suas férias e registre o mês de férias de um aluno, sem cobrança.',
+            icon: 'calendar',
+          },
+          {
+            id: 'income-chart',
+            title: 'Quanto você ganhou',
+            description:
+              'Gráfico do que entrou de alunos e de escolas em cada um dos últimos 12 meses, também em tabela.',
+            icon: 'wallet',
+          },
+        ],
+      },
+    ],
+  },
 ];

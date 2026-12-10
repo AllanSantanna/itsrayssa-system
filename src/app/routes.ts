@@ -19,6 +19,10 @@ export type Route =
   | { name: 'student-new' }
   | { name: 'student'; id: string; tab: StudentTab }
   | { name: 'student-edit'; id: string }
+  | { name: 'schools' }
+  | { name: 'school-new' }
+  | { name: 'school'; id: string }
+  | { name: 'school-edit'; id: string }
   /** `studentId` nulo: a professora escolhe o aluno no formulário. */
   | { name: 'report-new'; studentId: string | null }
   | { name: 'report-edit'; studentId: string; reportId: string }
@@ -36,6 +40,13 @@ export const SECTIONS = [
     short: 'Alunos',
     icon: 'users',
     path: '/alunos',
+  },
+  {
+    id: 'schools',
+    label: 'Escolas',
+    short: 'Escolas',
+    icon: 'school',
+    path: '/escolas',
   },
   {
     id: 'curriculum',
@@ -75,6 +86,11 @@ export function sectionOf(route: Route): SectionId {
     case 'billing':
     case 'settings':
       return route.name;
+    case 'schools':
+    case 'school-new':
+    case 'school':
+    case 'school-edit':
+      return 'schools';
     default:
       return 'students';
   }
@@ -104,6 +120,14 @@ export function pathOf(route: Route): string {
         : `/alunos/${segment(route.studentId)}/aulas/nova`;
     case 'report-edit':
       return `/alunos/${segment(route.studentId)}/aulas/${segment(route.reportId)}`;
+    case 'schools':
+      return '/escolas';
+    case 'school-new':
+      return '/escolas/nova';
+    case 'school':
+      return `/escolas/${segment(route.id)}`;
+    case 'school-edit':
+      return `/escolas/${segment(route.id)}/editar`;
     case 'curriculum':
       return '/licoes';
     case 'billing':
@@ -146,6 +170,15 @@ export function routeFromPath(pathname: string): Route | null {
   if (first === 'financeiro' && third === undefined) {
     if (second === undefined) return { name: 'billing', month: null };
     return isIsoMonth(second) ? { name: 'billing', month: second } : null;
+  }
+  if (first === 'escolas') {
+    if (second === undefined) return { name: 'schools' };
+    if (second === 'nova')
+      return third === undefined ? { name: 'school-new' } : null;
+    if (third === undefined) return { name: 'school', id: second };
+    if (third === 'editar' && fourth === undefined)
+      return { name: 'school-edit', id: second };
+    return null;
   }
   if (first !== 'alunos') return null;
   if (second === undefined) return { name: 'students' };

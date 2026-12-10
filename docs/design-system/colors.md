@@ -52,6 +52,19 @@ fundo; o contraste abaixo é do texto sobre esse fundo.
 | `--color-error`   | `#c0262d` | `#f87171` | Atrasado, erro, ação destrutiva       | 5,2:1 / 6,0:1              |
 | `--color-accent`  | `#be185d` | `#f472b6` | Reposição, aniversário de hoje, NF    | 5,2:1 / 6,2:1              |
 
+## Gráficos
+
+Séries de gráfico (ex.: ganhos por mês). Validadas com o verificador de
+paletas da habilidade de visualização de dados (faixa de luminosidade, croma,
+separação para daltonismo, separação normal e contraste mínimo de 3:1 com a
+superfície), nos dois temas. A cor nunca é o único sinal: o gráfico tem
+legenda, texto para leitores de tela e tabela.
+
+| Token                    | Claro     | Escuro    | Uso                       | Contraste com a superfície (claro / escuro) |
+| ------------------------ | --------- | --------- | ------------------------- | ------------------------------------------- |
+| `--color-chart-students` | `#4f46e5` | `#818cf8` | Série “Alunos”            | 6,3:1 / ≥ 3:1                               |
+| `--color-chart-schools`  | `#be185d` | `#ec4899` | Série “Escolas de inglês” | ≥ 3:1 / ≥ 3:1                               |
+
 `--color-backdrop` e `--color-shadow` são transparências para fundo de modal e
 sombra.
 

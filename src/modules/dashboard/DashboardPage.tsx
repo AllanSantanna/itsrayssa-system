@@ -1,8 +1,17 @@
+import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
 import { useNavigation } from '../../app/navigation';
 import type { Commit } from '../../app/useAppState';
 import { ChargeList } from '../billing/ChargeList';
+import { SchoolChargeList, SchoolReceiptList } from '../billing/SchoolIncome';
+import {
+  addTotals,
+  openSchoolCharges,
+  schoolChargesForMonth,
+  schoolInvoicesToIssue,
+  schoolMonthTotals,
+} from '../billing/schools';
 import {
   chargesForMonth,
   invoicesToIssue,
@@ -14,6 +23,7 @@ import { lessonTypeTones } from '../lessons/presentation';
 import { useBackupExport } from '../settings/useBackupExport';
 import { contractState, initials, upcomingBirthdays } from '../students/model';
 import { contractBadge } from '../students/presentation';
+import { RenewalActions } from '../students/RenewalActions';
 import { ActionButton } from '../../shared/components/ActionButton';
 import { Avatar } from '../../shared/components/Avatar';
 import { Badge } from '../../shared/components/Badge';
@@ -53,19 +63,36 @@ export function DashboardPage({
 }) {
   const { navigate } = useNavigation();
   const backup = useBackupExport(commit);
+  const [renewalMessage, setRenewalMessage] = useState<string | null>(null);
   const now = new Date();
   const today = todayIso(now);
   const month = monthOf(today);
   const active = data.students.filter((student) => student.status === 'active');
-  const totals = monthTotals(
-    chargesForMonth(data.students, data.payments, month, today),
+  const totals = addTotals(
+    monthTotals(chargesForMonth(data.students, data, month, today)),
+    schoolMonthTotals(
+      schoolChargesForMonth(data.schools, data.schoolPayments, month, today),
+    ),
   );
-  const open = openCharges(data.students, data.payments, today);
+  const open = openCharges(data.students, data, today);
+  const openSchools = openSchoolCharges(
+    data.schools,
+    data.schoolPayments,
+    today,
+  );
   const invoices = invoicesToIssue(data.students, data.payments);
+  const schoolInvoices = schoolInvoicesToIssue(
+    data.schools,
+    data.schoolPayments,
+  );
   const birthdays = upcomingBirthdays(data.students, today, 30);
   const contracts = active
-    .map((student) => ({ student, state: contractState(student, today) }))
-    .filter(({ state }) => state.kind === 'ending' || state.kind === 'ended')
+    .flatMap((student) => {
+      const state = contractState(student, today);
+      return state.kind === 'ending' || state.kind === 'ended'
+        ? [{ student, state }]
+        : [];
+    })
     .sort((a, b) => a.state.end.localeCompare(b.state.end));
   const lessonsThisMonth = data.reports.filter(
     (report) => isTaught(report) && monthOf(report.date) === month,
@@ -77,7 +104,12 @@ export function DashboardPage({
     )
     .slice(0, PREVIEW);
   const names = new Map(data.students.map((student) => [student.id, student]));
-  const pending = open.length + invoices.length + contracts.length;
+  const pending =
+    open.length +
+    openSchools.length +
+    invoices.length +
+    schoolInvoices.length +
+    contracts.length;
   const age = backupAge(data.lastBackupAt, now);
   const backupLate = age === null || age >= BACKUP_REMINDER_DAYS;
 
@@ -210,6 +242,17 @@ export function DashboardPage({
                   show="both"
                 />
               )}
+              {openSchools.length > 0 && (
+                <>
+                  <h3 className="card__subtitle">Escolas em aberto</h3>
+                  <SchoolChargeList
+                    charges={openSchools.slice(0, PREVIEW)}
+                    schools={data.schools}
+                    commit={commit}
+                    show="both"
+                  />
+                </>
+              )}
             </section>
 
             <section className="card" aria-labelledby="home-birthdays">
@@ -260,6 +303,11 @@ export function DashboardPage({
               <div className="card__header">
                 <h2 id="home-contracts">Contratos para renovar</h2>
               </div>
+              {renewalMessage && (
+                <Notice tone="success" live>
+                  {renewalMessage}
+                </Notice>
+              )}
               {contracts.length === 0 ? (
                 <p className="text-muted">
                   Nenhum contrato terminando nos próximos 30 dias.
@@ -294,6 +342,11 @@ export function DashboardPage({
                         </span>
                         <span className="list-row__side">
                           <Badge tone={badge.tone}>{badge.label}</Badge>
+                          <RenewalActions
+                            student={student}
+                            commit={commit}
+                            onDone={setRenewalMessage}
+                          />
                         </span>
                       </li>
                     );
@@ -306,14 +359,26 @@ export function DashboardPage({
               <div className="card__header">
                 <h2 id="home-invoices">Notas fiscais a emitir</h2>
               </div>
-              {invoices.length === 0 ? (
+              {invoices.length + schoolInvoices.length === 0 ? (
                 <p className="text-muted">Nenhuma nota pendente.</p>
               ) : (
-                <ChargeList
-                  charges={invoices.slice(0, PREVIEW)}
-                  commit={commit}
-                  show="both"
-                />
+                <>
+                  {invoices.length > 0 && (
+                    <ChargeList
+                      charges={invoices.slice(0, PREVIEW)}
+                      commit={commit}
+                      show="both"
+                    />
+                  )}
+                  {schoolInvoices.length > 0 && (
+                    <SchoolReceiptList
+                      receipts={schoolInvoices.slice(0, PREVIEW)}
+                      schools={data.schools}
+                      commit={commit}
+                      show="both"
+                    />
+                  )}
+                </>
               )}
             </section>
           </div>

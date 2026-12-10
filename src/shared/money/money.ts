@@ -37,3 +37,16 @@ export function centsFromTyping(text: string): number | null {
   const cents = Number(digits);
   return cents <= MAX_CENTS ? cents : MAX_CENTS;
 }
+
+const compact = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  notation: 'compact',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+});
+
+/** Valor curto para eixos de gráfico: `150000` → `R$ 1,5 mil`. */
+export function formatCentsCompact(cents: number): string {
+  return compact.format(cents / 100).replace(/\u00a0/g, ' ');
+}
