@@ -102,6 +102,7 @@ export function StudentFormPage({
       notebookUrl: readOptionalUrl(form, 'notebookUrl'),
       notes: readText(form, 'notes'),
       status: form.get('status') === 'inactive' ? 'inactive' : 'active',
+      renewal: current?.renewal ?? null,
       createdAt: current?.createdAt ?? new Date().toISOString(),
     };
     const saved = await commit((state) => saveStudent(state, student));

@@ -6,7 +6,13 @@ import type { PaymentRecord, VacationMonth } from '../modules/billing/model';
 import type { CurriculumLesson } from '../modules/curriculum/model';
 import { nextOrder } from '../modules/curriculum/model';
 import type { LessonReport } from '../modules/lessons/model';
-import type { Student } from '../modules/students/model';
+import {
+  contractEnd,
+  MAX_CONTRACT_MONTHS,
+  type RenewalChoice,
+  type Student,
+  type StudentStatus,
+} from '../modules/students/model';
 import { newId } from '../shared/validation';
 import type { AppData } from './appState';
 
@@ -20,6 +26,58 @@ function upsert<Item extends { id: string }>(items: Item[], item: Item) {
 
 export function saveStudent(data: AppData, student: Student): AppData {
   return { ...data, students: upsert(data.students, student) };
+}
+
+function updateStudent(
+  data: AppData,
+  studentId: string,
+  change: (student: Student) => Student,
+): AppData {
+  return {
+    ...data,
+    students: data.students.map((student) =>
+      student.id === studentId ? change(student) : student,
+    ),
+  };
+}
+
+export function setStudentStatus(
+  data: AppData,
+  studentId: string,
+  status: StudentStatus,
+): AppData {
+  return updateStudent(data, studentId, (student) => ({ ...student, status }));
+}
+
+/** Guarda (ou apaga, com `null`) a resposta sobre renovar o contrato atual. */
+export function setRenewal(
+  data: AppData,
+  studentId: string,
+  choice: RenewalChoice | null,
+): AppData {
+  return updateStudent(data, studentId, (student) => ({
+    ...student,
+    renewal:
+      choice === null ? null : { contractEnd: contractEnd(student), choice },
+  }));
+}
+
+/**
+ * Renova o contrato por mais `months` meses, mantendo o início (o histórico
+ * de mensalidades continua o mesmo). Duração inválida ou acima do limite não
+ * muda nada; a tela valida antes.
+ */
+export function renewContract(
+  data: AppData,
+  studentId: string,
+  months: number,
+): AppData {
+  return updateStudent(data, studentId, (student) => {
+    const total = student.contractMonths + months;
+    if (!Number.isInteger(months) || months < 1 || total > MAX_CONTRACT_MONTHS)
+      return student;
+    return { ...student, contractMonths: total, renewal: null };
+  });
 }
 
 /** Exclui o aluno e, junto, seus relatórios e pagamentos. */

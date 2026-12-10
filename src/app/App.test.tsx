@@ -10,7 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBackupFile } from '../modules/settings/backupFile';
 import { createIndexedDbRepository } from '../shared/storage/indexedDbRepository';
 import type { StateRepository } from '../shared/storage/stateRepository';
-import { monthOf, todayIso } from '../shared/dates/civilDate';
+import {
+  addDays,
+  addMonths,
+  monthOf,
+  todayIso,
+} from '../shared/dates/civilDate';
 import { formatCents } from '../shared/money/money';
 import { makeStudent } from '../test/fixtures';
 import { App } from './App';
@@ -460,6 +465,72 @@ describe('financeiro', () => {
         within(mainNav()).getByRole('link', { name: 'Financeiro' }),
       ).toBeInTheDocument(),
     );
+  });
+});
+
+describe('renovação de contrato', () => {
+  it('pergunta no Início, guarda a resposta e lança a renovação', async () => {
+    // Contrato de 6 meses que termina daqui a 10 dias.
+    const ending = makeStudent({
+      contractStart: addDays(addMonths(todayIso(), -6), 11),
+      contractMonths: 6,
+    });
+    const repository = await seeded({ students: [ending] });
+    await renderApp(repository);
+    const card = screen.getByRole('region', { name: 'Contratos para renovar' });
+    expect(within(card).getByText('Vai renovar?')).toBeInTheDocument();
+
+    fireEvent.click(
+      within(card).getByRole('button', {
+        name: 'Não vai renovar: Aluna Exemplo',
+      }),
+    );
+    expect(
+      await within(card).findByText(/^Aluna Exemplo não vai renovar/),
+    ).toBeInTheDocument();
+    expect(within(card).getByText('Não vai renovar')).toBeInTheDocument();
+
+    fireEvent.click(
+      within(card).getByRole('button', {
+        name: 'Mudar resposta sobre a renovação: Aluna Exemplo',
+      }),
+    );
+    fireEvent.click(
+      await within(card).findByRole('button', {
+        name: 'Vai renovar: Aluna Exemplo',
+      }),
+    );
+    fireEvent.click(
+      await within(card).findByRole('button', {
+        name: 'Lançar renovação: Aluna Exemplo',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Lançar renovação',
+      hidden: true,
+    });
+    expect(
+      within(dialog).getByText(/^O contrato passa a terminar em/),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Renovar', hidden: true }),
+    );
+    expect(
+      await within(card).findByText(
+        /^Contrato de Aluna Exemplo renovado por 6 meses/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText(
+        'Nenhum contrato terminando nos próximos 30 dias.',
+      ),
+    ).toBeInTheDocument();
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]).toMatchObject({
+      contractMonths: 12,
+      renewal: null,
+    });
   });
 });
 

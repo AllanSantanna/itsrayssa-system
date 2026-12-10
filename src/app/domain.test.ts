@@ -14,6 +14,7 @@ import {
   contractEnd,
   contractState,
   initials,
+  renewalOf,
   matchesSearch,
   upcomingBirthdays,
   whatsappUrl,
@@ -31,6 +32,9 @@ import {
   deleteCurriculumLesson,
   deleteStudent,
   recordPayment,
+  renewContract,
+  setRenewal,
+  setStudentStatus,
   saveReport,
   saveStudent,
   setInvoiceIssued,
@@ -57,6 +61,38 @@ describe('aluno', () => {
       daysAgo: 1,
     });
     expect(contractState(student, '2026-08-01').kind).toBe('upcoming');
+  });
+
+  it('guarda a resposta de renovação só para o contrato atual', () => {
+    let data = saveStudent(createInitialData(), makeStudent());
+    data = setRenewal(data, 'aluno-1', 'leave');
+    expect(data.students[0]!.renewal).toEqual({
+      contractEnd: '2027-02-28',
+      choice: 'leave',
+    });
+    expect(renewalOf(data.students[0]!)).toBe('leave');
+    // Contrato alterado: a resposta antiga deixa de valer.
+    const changed = { ...data.students[0]!, contractMonths: 12 };
+    expect(renewalOf(changed)).toBeNull();
+    data = setRenewal(data, 'aluno-1', null);
+    expect(renewalOf(data.students[0]!)).toBeNull();
+    data = setStudentStatus(data, 'aluno-1', 'inactive');
+    expect(data.students[0]!.status).toBe('inactive');
+    expect(isAppData(data)).toBe(true);
+  });
+
+  it('renova mantendo o início e o histórico de mensalidades', () => {
+    let data = saveStudent(createInitialData(), makeStudent());
+    data = setRenewal(data, 'aluno-1', 'renew');
+    data = renewContract(data, 'aluno-1', 6);
+    const student = data.students[0]!;
+    expect(student.contractStart).toBe('2026-09-01');
+    expect(student.contractMonths).toBe(12);
+    expect(contractEnd(student)).toBe('2027-08-31');
+    expect(student.renewal).toBeNull();
+    // Acima do limite ou inválido: nada muda.
+    expect(renewContract(data, 'aluno-1', 60)).toEqual(data);
+    expect(renewContract(data, 'aluno-1', 0)).toEqual(data);
   });
 
   it('lista aniversários próximos só de alunos ativos', () => {
@@ -288,17 +324,31 @@ describe('lições', () => {
 });
 
 describe('estado', () => {
-  it('migra dados da versão 1 (sem férias) para a atual', () => {
-    const v1: Record<string, unknown> = {
-      ...saveStudent(createInitialData(), makeStudent()),
+  it('migra dados de versões anteriores para a atual', () => {
+    // Registro como a versão 1 (1.0.x) gravava: sem férias nem renovação.
+    const studentV1: Record<string, unknown> = { ...makeStudent() };
+    delete studentV1.renewal;
+    const v1 = {
+      students: [studentV1],
+      reports: [],
+      curriculum: [],
+      payments: [],
+      lastBackupAt: null,
     };
-    delete v1.vacations;
     expect(isAppData(v1)).toBe(false);
-    const migrated = migrateAppData(1, v1);
-    expect(isAppData(migrated)).toBe(true);
-    expect(migrated).toMatchObject({ vacations: [] });
+    const fromV1 = migrateAppData(1, v1);
+    expect(isAppData(fromV1)).toBe(true);
+    expect(fromV1).toMatchObject({
+      vacations: [],
+      students: [{ id: 'aluno-1', renewal: null }],
+    });
+
+    const v2 = { ...v1, vacations: [] };
+    expect(isAppData(migrateAppData(2, v2))).toBe(true);
+
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();
+    expect(migrateAppData(1, 'texto')).toBeUndefined();
   });
 
   it('recusa férias em mês pago, duplicadas ou de aluno inexistente', () => {

@@ -17,6 +17,27 @@ import {
 export const STUDENT_STATUSES = ['active', 'inactive'] as const;
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 
+export const RENEWAL_CHOICES = ['renew', 'leave'] as const;
+export type RenewalChoice = (typeof RENEWAL_CHOICES)[number];
+
+/**
+ * Resposta da professora sobre a renovação de um contrato. Vale só para o
+ * contrato que termina em `contractEnd`: ao mudar o contrato, a resposta
+ * antiga deixa de valer sozinha.
+ */
+export interface RenewalDecision {
+  contractEnd: string;
+  choice: RenewalChoice;
+}
+
+function isRenewalDecision(value: unknown): value is RenewalDecision {
+  return (
+    isRecord(value) &&
+    isIsoDate(value.contractEnd) &&
+    isOneOf(value.choice, RENEWAL_CHOICES)
+  );
+}
+
 export interface Student {
   id: string;
   name: string;
@@ -36,6 +57,8 @@ export interface Student {
   notebookUrl: string;
   notes: string;
   status: StudentStatus;
+  /** Vai renovar ou não o contrato atual; `null` se ainda não respondeu. */
+  renewal: RenewalDecision | null;
   createdAt: string;
 }
 
@@ -59,6 +82,7 @@ export function isStudent(value: unknown): value is Student {
     isString(value.notebookUrl) &&
     isString(value.notes) &&
     isOneOf(value.status, STUDENT_STATUSES) &&
+    (value.renewal === null || isRenewalDecision(value.renewal)) &&
     isIsoDateTime(value.createdAt)
   );
 }
@@ -82,6 +106,13 @@ export function contractState(student: Student, today: string): ContractState {
   return daysLeft <= CONTRACT_WARNING_DAYS
     ? { kind: 'ending', end, daysLeft }
     : { kind: 'active', end, daysLeft };
+}
+
+/** Resposta sobre a renovação do contrato atual; `null` sem resposta. */
+export function renewalOf(student: Student): RenewalChoice | null {
+  return student.renewal?.contractEnd === contractEnd(student)
+    ? student.renewal.choice
+    : null;
 }
 
 /** Aniversários de alunos ativos nos próximos `days` dias, do mais próximo. */

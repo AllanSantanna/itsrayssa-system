@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import type { AppData } from '../../app/appState';
+import type { Commit } from '../../app/useAppState';
 import { chargesOfStudent, isOpen } from '../billing/model';
 import { lessonsDone } from '../curriculum/model';
 import { isTaught, reportsOf } from '../lessons/model';
 import { ButtonLink } from '../../shared/components/ButtonLink';
+import { Notice } from '../../shared/components/Notice';
 import { StatCard } from '../../shared/components/StatCard';
 import {
   formatDate,
@@ -12,18 +15,26 @@ import {
 } from '../../shared/dates/civilDate';
 import { formatCents } from '../../shared/money/money';
 import { formatPhone } from '../../shared/phone/phone';
-import { contractEnd, whatsappUrl, type Student } from './model';
+import { contractEnd, contractState, whatsappUrl, type Student } from './model';
 import { monthsLabel } from './presentation';
+import { RenewalActions } from './RenewalActions';
 
 /** Aba Resumo: indicadores, contato, contrato e observações. */
 export function StudentSummary({
   data,
+  commit,
   student,
 }: {
   data: AppData;
+  commit: Commit;
   student: Student;
 }) {
+  const [renewalMessage, setRenewalMessage] = useState<string | null>(null);
   const today = todayIso();
+  const contract = contractState(student, today);
+  const askRenewal =
+    student.status === 'active' &&
+    (contract.kind === 'ending' || contract.kind === 'ended');
   const reports = reportsOf(data.reports, student.id);
   const taught = reports.filter(isTaught);
   const open = chargesOfStudent(student, data, today).filter(isOpen);
@@ -149,6 +160,20 @@ export function StudentSummary({
               <dd>{student.needsInvoice ? 'Precisa de NF' : 'Não precisa'}</dd>
             </div>
           </dl>
+          {renewalMessage && (
+            <Notice tone="success" live>
+              {renewalMessage}
+            </Notice>
+          )}
+          {askRenewal && (
+            <div className="card__actions">
+              <RenewalActions
+                student={student}
+                commit={commit}
+                onDone={setRenewalMessage}
+              />
+            </div>
+          )}
         </section>
         <section className="card" aria-labelledby="summary-notebook">
           <h2 id="summary-notebook">Caderno online</h2>

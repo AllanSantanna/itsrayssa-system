@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
 import { useNavigation } from '../../app/navigation';
@@ -14,6 +15,7 @@ import { lessonTypeTones } from '../lessons/presentation';
 import { useBackupExport } from '../settings/useBackupExport';
 import { contractState, initials, upcomingBirthdays } from '../students/model';
 import { contractBadge } from '../students/presentation';
+import { RenewalActions } from '../students/RenewalActions';
 import { ActionButton } from '../../shared/components/ActionButton';
 import { Avatar } from '../../shared/components/Avatar';
 import { Badge } from '../../shared/components/Badge';
@@ -53,6 +55,7 @@ export function DashboardPage({
 }) {
   const { navigate } = useNavigation();
   const backup = useBackupExport(commit);
+  const [renewalMessage, setRenewalMessage] = useState<string | null>(null);
   const now = new Date();
   const today = todayIso(now);
   const month = monthOf(today);
@@ -260,6 +263,11 @@ export function DashboardPage({
               <div className="card__header">
                 <h2 id="home-contracts">Contratos para renovar</h2>
               </div>
+              {renewalMessage && (
+                <Notice tone="success" live>
+                  {renewalMessage}
+                </Notice>
+              )}
               {contracts.length === 0 ? (
                 <p className="text-muted">
                   Nenhum contrato terminando nos próximos 30 dias.
@@ -294,6 +302,11 @@ export function DashboardPage({
                         </span>
                         <span className="list-row__side">
                           <Badge tone={badge.tone}>{badge.label}</Badge>
+                          <RenewalActions
+                            student={student}
+                            commit={commit}
+                            onDone={setRenewalMessage}
+                          />
                         </span>
                       </li>
                     );
