@@ -307,6 +307,19 @@ describe('enfeites de época', () => {
         document.querySelector('.season-garland[data-season="saojoao"]'),
       ).not.toBeNull(),
     );
+    fireEvent.click(
+      screen.getByRole('radio', { name: 'Normal (sem enfeite)' }),
+    );
+    expect(sessionStorage.getItem('itsrayssa-system:season-preview')).toBe(
+      'none',
+    );
+    await waitFor(() =>
+      expect(document.querySelector('.season-garland')).toBeNull(),
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'São João' }));
+    await waitFor(() =>
+      expect(document.querySelector('.season-garland')).not.toBeNull(),
+    );
     fireEvent.click(option);
     expect(localStorage.getItem('itsrayssa-system:seasonal')).toBe('off');
     await waitFor(() =>

@@ -12,9 +12,13 @@ export const SEASONAL_STORAGE_KEY = 'itsrayssa-system:seasonal';
 export const SEASON_PREVIEW_STORAGE_KEY = 'itsrayssa-system:season-preview';
 const SEASON_EVENT = 'itsrayssa-system:seasonchange';
 
-/** `date`: segue o calendário; as outras opções mostram um enfeite agora. */
+/**
+ * `date`: segue o calendário; `none`: mostra o sistema sem enfeite; as outras
+ * opções mostram um enfeite agora.
+ */
 export const SEASON_PREVIEWS = [
   { value: 'date', label: 'Pela data' },
+  { value: 'none', label: 'Normal (sem enfeite)' },
   ...SEASONS,
 ] as const;
 export type SeasonPreview = (typeof SEASON_PREVIEWS)[number]['value'];
@@ -68,7 +72,7 @@ export function subscribeSeason(callback: () => void): () => void {
 export function useSeason(): Season | null {
   const enabled = useSyncExternalStore(subscribeSeason, seasonalEnabled);
   const preview = useSyncExternalStore(subscribeSeason, seasonPreview);
-  if (!enabled) return null;
+  if (!enabled || preview === 'none') return null;
   if (preview !== 'date') return preview;
   return seasonPeriodOn(todayIso())?.season ?? null;
 }
