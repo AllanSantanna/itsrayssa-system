@@ -8,6 +8,11 @@ import {
   isSchoolPayment,
   type SchoolPayment,
 } from '../modules/billing/schools';
+import {
+  hasNoOverlap,
+  isTimeOff,
+  type TimeOff,
+} from '../modules/billing/timeOff';
 import { isSchool, type School } from '../modules/schools/model';
 import {
   isCurriculumLesson,
@@ -26,7 +31,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 8;
+export const APP_STATE_VERSION = 9;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -40,6 +45,8 @@ export interface AppData {
   schools: School[];
   /** Valores recebidos das escolas. */
   schoolPayments: SchoolPayment[];
+  /** Férias da professora (períodos); só marcam o calendário. */
+  timeOff: TimeOff[];
   /** Momento (ISO) da última exportação de backup; `null` se nunca houve. */
   lastBackupAt: string | null;
 }
@@ -53,6 +60,7 @@ export function createInitialData(): AppData {
     vacations: [],
     schools: [],
     schoolPayments: [],
+    timeOff: [],
     lastBackupAt: null,
   };
 }
@@ -67,7 +75,8 @@ function listOf<Item extends { id: string }>(
 /**
  * Valida forma, IDs únicos e referências: relatórios, pagamentos e férias
  * apontam para alunos existentes, recebimentos para escolas existentes, lições citadas existem no catálogo e há no máximo
- * um pagamento por aluno e mês.
+ * um pagamento por aluno e mês; períodos de férias da professora não se
+ * sobrepõem.
  */
 export function isAppData(value: unknown): value is AppData {
   if (!isRecord(value)) return false;
@@ -79,6 +88,7 @@ export function isAppData(value: unknown): value is AppData {
     !listOf(value.vacations, isVacationMonth) ||
     !listOf(value.schools, isSchool) ||
     !listOf(value.schoolPayments, isSchoolPayment) ||
+    !listOf(value.timeOff, isTimeOff) ||
     !(value.lastBackupAt === null || isIsoDateTime(value.lastBackupAt))
   )
     return false;
@@ -98,6 +108,7 @@ export function isAppData(value: unknown): value is AppData {
     months.size === value.payments.length &&
     value.payments.every((payment) => students.has(payment.studentId)) &&
     value.schoolPayments.every((payment) => schools.has(payment.schoolId)) &&
+    hasNoOverlap(value.timeOff) &&
     value.students.every((student) => student.lessonIds.every(lessonOk)) &&
     vacationMonths.size === value.vacations.length &&
     value.vacations.every(
@@ -217,6 +228,7 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
       }),
     };
   },
+  8: (data) => ({ ...data, timeOff: [] }),
 };
 
 /**

@@ -190,70 +190,63 @@ export function BillingPage({
         />
         <section className="card" aria-labelledby="billing-month">
           <h2 id="billing-month">Mensalidades de {formatMonth(month)}</h2>
-          {charges.length === 0 ? (
+          <ChoiceGroup
+            legend="Ver como"
+            name="charge-view"
+            options={viewOptions}
+            value={view}
+            onChange={setView}
+          />
+          {view === 'calendar' ? (
+            <PaymentCalendar
+              charges={charges}
+              timeOff={data.timeOff}
+              month={month}
+              today={today}
+              commit={commit}
+            />
+          ) : charges.length === 0 ? (
             <EmptyState icon="wallet" title="Nenhuma mensalidade neste mês">
               Só aparecem alunos ativos com contrato vigente no mês.
             </EmptyState>
           ) : (
             <>
-              <ChoiceGroup
-                legend="Ver como"
-                name="charge-view"
-                options={viewOptions}
-                value={view}
-                onChange={setView}
-              />
-              {view === 'calendar' ? (
-                <PaymentCalendar
-                  charges={charges}
-                  month={month}
-                  today={today}
-                  commit={commit}
+              <div className="toolbar">
+                <SearchInput
+                  label="Buscar aluno nas mensalidades"
+                  placeholder="Buscar aluno"
+                  value={term}
+                  onChange={setTerm}
                 />
+                <ChoiceGroup
+                  legend="Mostrar"
+                  name="charge-filter"
+                  options={filterOptions}
+                  value={filter}
+                  onChange={setFilter}
+                />
+                <ChoiceGroup
+                  legend="Ordenar por"
+                  name="charge-order"
+                  options={orderOptions}
+                  value={order}
+                  onChange={setOrder}
+                />
+              </div>
+              <p className="sr-only" role="status">
+                {visible.length === 1
+                  ? '1 mensalidade encontrada.'
+                  : `${visible.length} mensalidades encontradas.`}
+              </p>
+              {visible.length === 0 ? (
+                <EmptyState
+                  icon="search"
+                  title="Nenhuma mensalidade encontrada"
+                >
+                  Confira a busca ou mude o filtro.
+                </EmptyState>
               ) : (
-                <>
-                  <div className="toolbar">
-                    <SearchInput
-                      label="Buscar aluno nas mensalidades"
-                      placeholder="Buscar aluno"
-                      value={term}
-                      onChange={setTerm}
-                    />
-                    <ChoiceGroup
-                      legend="Mostrar"
-                      name="charge-filter"
-                      options={filterOptions}
-                      value={filter}
-                      onChange={setFilter}
-                    />
-                    <ChoiceGroup
-                      legend="Ordenar por"
-                      name="charge-order"
-                      options={orderOptions}
-                      value={order}
-                      onChange={setOrder}
-                    />
-                  </div>
-                  <p className="sr-only" role="status">
-                    {visible.length === 1
-                      ? '1 mensalidade encontrada.'
-                      : `${visible.length} mensalidades encontradas.`}
-                  </p>
-                  {visible.length === 0 ? (
-                    <EmptyState
-                      icon="search"
-                      title="Nenhuma mensalidade encontrada"
-                    >
-                      Confira a busca ou mude o filtro.
-                    </EmptyState>
-                  ) : (
-                    <ChargeList
-                      charges={visible}
-                      commit={commit}
-                      show="student"
-                    />
-                  )}
-                </>
+                <ChargeList charges={visible} commit={commit} show="student" />
               )}
             </>
           )}

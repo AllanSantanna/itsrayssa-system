@@ -4,6 +4,7 @@
  */
 import type { PaymentRecord, VacationMonth } from '../modules/billing/model';
 import type { SchoolPayment } from '../modules/billing/schools';
+import type { TimeOff } from '../modules/billing/timeOff';
 import type { School } from '../modules/schools/model';
 import type { CurriculumLesson } from '../modules/curriculum/model';
 import { nextOrder } from '../modules/curriculum/model';
@@ -313,5 +314,19 @@ export function setSchoolInvoiceIssued(
         ? { ...payment, invoiceIssued: issued }
         : payment,
     ),
+  };
+}
+
+/* ---------- Férias da professora ---------- */
+
+/** Grava (ou corrige) um período de férias da professora. */
+export function saveTimeOff(data: AppData, period: TimeOff): AppData {
+  return { ...data, timeOff: upsert(data.timeOff, period) };
+}
+
+export function deleteTimeOff(data: AppData, id: string): AppData {
+  return {
+    ...data,
+    timeOff: data.timeOff.filter((period) => period.id !== id),
   };
 }

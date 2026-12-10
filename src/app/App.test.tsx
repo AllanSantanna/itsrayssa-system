@@ -427,7 +427,7 @@ describe('financeiro', () => {
     fireEvent.click(day);
     expect(day).toHaveAttribute('aria-pressed', 'true');
     expect(
-      within(region).getByRole('heading', { name: /^Vencimentos em 10 de/ }),
+      within(region).getByRole('heading', { name: /^Dia 10 de/ }),
     ).toBeInTheDocument();
     expect(
       within(region)
@@ -436,6 +436,118 @@ describe('financeiro', () => {
     ).toEqual(['Ana Exemplo', 'Bea Exemplo']);
     fireEvent.click(within(region).getByRole('button', { name: 'Fechar dia' }));
     expect(day).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('marca, edita e exclui férias da professora no calendário', async () => {
+    const repository = await seeded({ students, payments });
+    await renderApp(repository, '/financeiro');
+    const region = screen.getByRole('region', { name: /^Mensalidades de/ });
+    fireEvent.click(within(region).getByRole('radio', { name: 'Calendário' }));
+    const calendar = within(region).getByRole('table', {
+      name: 'Calendário de pagamentos',
+    });
+    // Dia sem vencimento também pode ser escolhido.
+    fireEvent.click(
+      within(calendar).getByRole('button', {
+        name: /^20 de .*: sem vencimentos$/,
+      }),
+    );
+    expect(
+      within(region).getByText('Nenhum vencimento neste dia.'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(region).getByRole('button', {
+        name: 'Marcar férias a partir deste dia',
+      }),
+    );
+    let dialog = await screen.findByRole('dialog', {
+      name: 'Marcar férias',
+      hidden: true,
+    });
+    expect(within(dialog).getByLabelText('Primeiro dia')).toHaveValue(
+      `20/${month.slice(5)}/${month.slice(0, 4)}`,
+    );
+    const last = within(dialog).getByLabelText('Último dia');
+    fireEvent.change(last, {
+      target: { value: `18${month.slice(5)}${month.slice(0, 4)}` },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await within(dialog).findByText(/^O último dia precisa ser/),
+    ).toBeInTheDocument();
+    fireEvent.change(last, {
+      target: { value: `22${month.slice(5)}${month.slice(0, 4)}` },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^Descrição/), {
+      target: { value: 'Viagem' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await within(region).findByText(/^Férias de 20\/.* a 22\/.* marcadas/),
+    ).toBeInTheDocument();
+    for (const day of ['20', '21', '22'])
+      expect(
+        within(calendar).getByRole('button', {
+          name: new RegExp(`^${day} de .*férias da professora$`),
+        }),
+      ).toBeInTheDocument();
+    expect(
+      within(calendar).getByRole('button', {
+        name: /^23 de .*: sem vencimentos$/,
+      }),
+    ).toBeInTheDocument();
+    let stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.timeOff).toMatchObject([
+      { start: `${month}-20`, end: `${month}-22`, description: 'Viagem' },
+    ]);
+    // Só marca o calendário: as mensalidades não mudam.
+    expect(stored.data.vacations).toEqual([]);
+
+    fireEvent.click(
+      within(region).getAllByRole('button', {
+        name: /^Editar férias de 20\//,
+      })[0]!,
+    );
+    dialog = await screen.findByRole('dialog', {
+      name: 'Editar férias',
+      hidden: true,
+    });
+    fireEvent.change(within(dialog).getByLabelText('Último dia'), {
+      target: { value: `25${month.slice(5)}${month.slice(0, 4)}` },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await within(region).findByText(/^Férias de 20\/.* a 25\/.* atualizadas/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(region).getAllByRole('button', {
+        name: /^Excluir férias de 20\//,
+      })[0]!,
+    );
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Excluir estas férias?',
+      hidden: true,
+    });
+    fireEvent.click(
+      within(confirm).getByRole('button', {
+        name: 'Excluir férias',
+        hidden: true,
+      }),
+    );
+    expect(
+      await within(region).findByText(/^Férias de .* excluídas\.$/),
+    ).toBeInTheDocument();
+    stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.timeOff).toEqual([]);
   });
 
   it('marca um mês como férias e desfaz', async () => {

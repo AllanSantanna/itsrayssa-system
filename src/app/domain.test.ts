@@ -21,6 +21,11 @@ import {
   schoolReceiptsForMonth,
 } from '../modules/billing/schools';
 import {
+  overlappingTimeOff,
+  timeOffInMonth,
+  timeOffOn,
+} from '../modules/billing/timeOff';
+import {
   formatCnpj,
   isValidCnpj,
   matchesSchoolSearch,
@@ -53,6 +58,8 @@ import {
   deleteSchool,
   deleteSchoolPayment,
   deleteStudent,
+  deleteTimeOff,
+  saveTimeOff,
   recordPayment,
   renewContract,
   setRenewal,
@@ -555,6 +562,70 @@ describe('escolas de inglês', () => {
   });
 });
 
+describe('férias da professora', () => {
+  const period = {
+    id: 'f1',
+    start: '2026-12-20',
+    end: '2027-01-05',
+    description: 'Viagem',
+  };
+
+  it('acha o período de cada dia e de cada mês', () => {
+    let data = saveTimeOff(createInitialData(), period);
+    expect(isAppData(data)).toBe(true);
+    expect(timeOffOn(data.timeOff, '2026-12-19')).toBeUndefined();
+    expect(timeOffOn(data.timeOff, '2026-12-20')).toBe(period);
+    expect(timeOffOn(data.timeOff, '2027-01-05')).toBe(period);
+    expect(timeOffInMonth(data.timeOff, '2026-12')).toEqual([period]);
+    expect(timeOffInMonth(data.timeOff, '2027-01')).toEqual([period]);
+    expect(timeOffInMonth(data.timeOff, '2027-02')).toEqual([]);
+    expect(
+      overlappingTimeOff(data.timeOff, {
+        ...period,
+        id: 'f2',
+        start: '2027-01-05',
+        end: '2027-01-06',
+      }),
+    ).toBe(period);
+    // Corrigir o próprio período não conta como sobreposição.
+    expect(
+      overlappingTimeOff(data.timeOff, { ...period, end: '2027-01-10' }),
+    ).toBeUndefined();
+    data = saveTimeOff(data, { ...period, end: '2027-01-10' });
+    expect(data.timeOff).toHaveLength(1);
+    data = deleteTimeOff(data, 'f1');
+    expect(data.timeOff).toEqual([]);
+  });
+
+  it('recusa período invertido ou sobreposto', () => {
+    const base = createInitialData();
+    expect(
+      isAppData({
+        ...base,
+        timeOff: [{ ...period, start: '2027-01-06' }],
+      }),
+    ).toBe(false);
+    expect(
+      isAppData({
+        ...base,
+        timeOff: [
+          period,
+          { ...period, id: 'f2', start: '2027-01-01', end: '2027-01-02' },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isAppData({
+        ...base,
+        timeOff: [
+          period,
+          { ...period, id: 'f2', start: '2027-01-06', end: '2027-01-06' },
+        ],
+      }),
+    ).toBe(true);
+  });
+});
+
 describe('lições do aluno', () => {
   it('mostra só as lições escolhidas e acrescenta ao marcar no relatório', () => {
     let data = saveStudent(createInitialData(), makeStudent());
@@ -753,6 +824,13 @@ describe('estado', () => {
         },
       ],
     });
+
+    // Versão 8: férias da professora começam vazias.
+    const v8 = { ...(fromV7 as Record<string, unknown>) };
+    delete v8.timeOff;
+    expect(isAppData(v8)).toBe(false);
+    expect(migrateAppData(8, v8)).toMatchObject({ timeOff: [] });
+    expect(isAppData(migrateAppData(8, v8))).toBe(true);
 
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();
