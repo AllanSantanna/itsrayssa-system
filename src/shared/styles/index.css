@@ -1081,6 +1081,10 @@ textarea.control {
   min-height: 40px;
   font-size: var(--text-sm);
 }
+/* Selo e ações da lição ficam numa linha só, mesmo no celular. */
+.lesson-item .list-row__side {
+  flex-wrap: nowrap;
+}
 .lesson-item__mark {
   display: grid;
   flex-shrink: 0;
@@ -1374,46 +1378,6 @@ textarea.control {
 }
 .chart-table th:first-child {
   text-align: left;
-}
-
-/* Escolha das lições do aluno (aba Lições) e alternância no relatório */
-.lesson-choice {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  margin: 0;
-  padding: var(--space-3) 0 0;
-  border: 0;
-  border-top: 1px solid var(--color-border);
-}
-.lesson-choice legend {
-  float: left;
-  width: 100%;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-.lesson-choice__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.lesson-choice__items {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-}
-@media (min-width: 640px) {
-  .lesson-choice__items {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.lesson-picker__toggle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
 }
 
 /* Pergunta e ações de renovação de contrato */

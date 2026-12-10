@@ -5,11 +5,7 @@ import { deleteReport, saveReport } from '../../app/commands';
 import { useNavigation } from '../../app/navigation';
 import type { Route } from '../../app/routes';
 import type { Commit } from '../../app/useAppState';
-import {
-  groupByMaterial,
-  lessonsDone,
-  lessonsForStudent,
-} from '../curriculum/model';
+import { lessonsDone, lessonsOfStudent } from '../curriculum/model';
 import type { Student } from '../students/model';
 import { ActionButton } from '../../shared/components/ActionButton';
 import { Button } from '../../shared/components/Button';
@@ -124,7 +120,7 @@ export function ReportFormPage({
         student.id,
       )
     : new Map<string, string[]>();
-  const groups = groupByMaterial(data.curriculum);
+  const groups = student ? lessonsOfStudent(data.curriculum, student.id) : [];
   const selectable = data.students
     .filter((item) => item.status === 'active' || item.id === chosenId)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
@@ -163,7 +159,10 @@ export function ReportFormPage({
             .filter(
               (id): id is string =>
                 typeof id === 'string' &&
-                data.curriculum.some((lesson) => lesson.id === id),
+                data.curriculum.some(
+                  (lesson) =>
+                    lesson.id === id && lesson.studentId === student.id,
+                ),
             ),
       createdAt: current?.createdAt ?? new Date().toISOString(),
     };
@@ -321,19 +320,11 @@ function TaughtFields({
 }: {
   current: LessonReport | null;
   notebookUrl: string;
-  groups: ReturnType<typeof groupByMaterial>;
+  groups: ReturnType<typeof lessonsOfStudent>;
   student: Student | null;
   done: Map<string, string[]>;
 }) {
   const taught = current?.type === 'cancelled' ? null : current;
-  const [showAll, setShowAll] = useState(false);
-  const own = student
-    ? lessonsForStudent(groups, student, taught?.curriculumIds ?? [])
-    : [];
-  const visible = showAll ? groups : own;
-  const countLessons = (items: typeof groups) =>
-    items.reduce((total, group) => total + group.lessons.length, 0);
-  const hidden = countLessons(groups) - countLessons(own);
   return (
     <>
       <section className="card" aria-labelledby="report-content">
@@ -348,44 +339,22 @@ function TaughtFields({
         </Field>
         <fieldset className="lesson-picker">
           <legend>Lições do material</legend>
-          {groups.length === 0 ? (
-            <p className="text-muted">
-              Nenhuma lição no catálogo. Cadastre o material em{' '}
-              <AppLink to={{ name: 'curriculum' }}>Lições</AppLink> para marcar
-              o que cada aluno já fez.
-            </p>
-          ) : !student ? (
+          {!student ? (
             <p className="text-muted">
               Escolha o aluno para ver as lições dele.
             </p>
+          ) : groups.length === 0 ? (
+            <p className="text-muted">
+              Nenhuma lição cadastrada para {student.name}. Cadastre o material
+              na aba{' '}
+              <AppLink to={{ name: 'student', id: student.id, tab: 'licoes' }}>
+                Lições
+              </AppLink>{' '}
+              da ficha para marcar o que já foi feito.
+            </p>
           ) : (
             <>
-              {own.length === 0 && !showAll && (
-                <p className="text-muted">
-                  Nenhuma lição escolhida para {student.name}. Escolha na aba
-                  Lições da ficha ou mostre todas as lições.
-                </p>
-              )}
-              {hidden > 0 && (
-                <p className="lesson-picker__toggle">
-                  <Button
-                    variant="text"
-                    aria-expanded={showAll}
-                    onClick={() => setShowAll(!showAll)}
-                  >
-                    {showAll
-                      ? 'Mostrar só as lições do aluno'
-                      : `Mostrar todas as lições (${hidden} ${hidden === 1 ? 'oculta' : 'ocultas'})`}
-                  </Button>
-                  {showAll && (
-                    <span className="text-muted">
-                      Lição marcada fora da lista passa a fazer parte das lições
-                      do aluno.
-                    </span>
-                  )}
-                </p>
-              )}
-              {visible.map((group) => (
+              {groups.map((group) => (
                 <div key={group.material} className="lesson-picker__group">
                   <h3>{group.material}</h3>
                   {group.lessons.map((lesson) => {

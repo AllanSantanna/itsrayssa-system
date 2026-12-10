@@ -2,7 +2,6 @@ import { Fragment, useEffect, useMemo, type ReactNode } from 'react';
 import { BillingPage } from '../modules/billing/BillingPage';
 import { invoicesToIssue } from '../modules/billing/model';
 import { schoolInvoicesToIssue } from '../modules/billing/schools';
-import { CurriculumPage } from '../modules/curriculum/CurriculumPage';
 import { DashboardPage } from '../modules/dashboard/DashboardPage';
 import { ReportFormPage } from '../modules/lessons/ReportFormPage';
 import { BackupImport } from '../modules/settings/BackupImport';
@@ -118,8 +117,6 @@ function screenOf(
       return <SchoolFormPage data={data} commit={commit} schoolId={route.id} />;
     case 'school':
       return <SchoolPage data={data} commit={commit} schoolId={route.id} />;
-    case 'curriculum':
-      return <CurriculumPage data={data} commit={commit} />;
     case 'billing':
       return <BillingPage data={data} commit={commit} month={route.month} />;
     case 'settings':

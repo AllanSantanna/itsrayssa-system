@@ -33,7 +33,7 @@ import {
 import {
   groupByMaterial,
   lessonsDone,
-  lessonsForStudent,
+  lessonsOfStudent,
 } from '../modules/curriculum/model';
 import {
   contractEnd,
@@ -70,7 +70,6 @@ import {
   saveSchoolPayment,
   setInvoiceIssued,
   setSchoolInvoiceIssued,
-  setStudentLessons,
   setVacation,
 } from './commands';
 
@@ -661,62 +660,82 @@ describe('férias da professora', () => {
 });
 
 describe('lições do aluno', () => {
-  it('mostra só as lições escolhidas e acrescenta ao marcar no relatório', () => {
+  it('cada aluno tem as próprias lições, com ordem própria', () => {
     let data = saveStudent(createInitialData(), makeStudent());
-    data = addCurriculumLessons(data, 'Book 1', ['Unit 1', 'Unit 2']);
-    data = addCurriculumLessons(data, 'Book 2', ['Unit 1']);
-    const groups = groupByMaterial(data.curriculum);
-    const [unit1, unit2] = groups[0]!.lessons;
-    const book2 = groups[1]!.lessons[0]!;
-    expect(lessonsForStudent(groups, data.students[0]!)).toEqual([]);
-
-    data = setStudentLessons(data, 'aluno-1', [unit2!.id, unit2!.id]);
-    expect(data.students[0]!.lessonIds).toEqual([unit2!.id]);
-    expect(lessonsForStudent(groups, data.students[0]!)).toEqual([
-      { material: 'Book 1', lessons: [unit2] },
+    data = saveStudent(data, makeStudent({ id: 'outro', name: 'Outro Aluno' }));
+    data = addCurriculumLessons(data, 'aluno-1', 'Book 1', [
+      'Unit 1',
+      'Unit 2',
     ]);
-
-    // Lição já marcada num relatório continua visível ao editar.
-    expect(
-      lessonsForStudent(groups, data.students[0]!, [book2.id]).map((group) =>
-        group.lessons.map((lesson) => lesson.title),
-      ),
-    ).toEqual([['Unit 2'], ['Unit 1']]);
-
-    data = saveReport(data, makeReport({ curriculumIds: [unit1!.id] }));
-    expect(data.students[0]!.lessonIds).toEqual([unit2!.id, unit1!.id]);
+    data = addCurriculumLessons(data, 'outro', 'Book 1', ['Unit 5']);
+    data = addCurriculumLessons(data, 'aluno-1', 'Book 1', ['Unit 3']);
     expect(isAppData(data)).toBe(true);
 
-    // Excluir a lição do catálogo tira do aluno.
-    data = deleteCurriculumLesson(data, unit2!.id);
-    expect(data.students[0]!.lessonIds).toEqual([unit1!.id]);
+    const own = lessonsOfStudent(data.curriculum, 'aluno-1');
+    expect(own.map((group) => group.material)).toEqual(['Book 1']);
+    expect(
+      own[0]!.lessons.map((lesson) => [lesson.title, lesson.order]),
+    ).toEqual([
+      ['Unit 1', 1],
+      ['Unit 2', 2],
+      ['Unit 3', 3],
+    ]);
+    const other = lessonsOfStudent(data.curriculum, 'outro');
+    expect(
+      other[0]!.lessons.map((lesson) => [lesson.title, lesson.order]),
+    ).toEqual([['Unit 5', 1]]);
+
+    // Excluir o aluno leva as lições dele; as do outro ficam.
+    data = deleteStudent(data, 'aluno-1');
+    expect(data.curriculum.map((lesson) => lesson.studentId)).toEqual([
+      'outro',
+    ]);
     expect(isAppData(data)).toBe(true);
   });
 
-  it('recusa lições repetidas ou fora do catálogo', () => {
-    let base = createInitialData();
-    base = addCurriculumLessons(base, 'Book 1', ['Unit 1']);
-    const id = base.curriculum[0]!.id;
+  it('recusa lição de outro aluno na aula, dono inexistente ou id repetido', () => {
+    let base = saveStudent(createInitialData(), makeStudent());
+    base = saveStudent(base, makeStudent({ id: 'outro', name: 'Outro Aluno' }));
+    base = addCurriculumLessons(base, 'outro', 'Book 1', ['Unit 1']);
+    const lesson = base.curriculum[0]!;
     expect(
-      isAppData({ ...base, students: [makeStudent({ lessonIds: [id] })] }),
-    ).toBe(true);
-    expect(
-      isAppData({ ...base, students: [makeStudent({ lessonIds: [id, id] })] }),
+      isAppData({
+        ...base,
+        reports: [makeReport({ curriculumIds: [lesson.id] })],
+      }),
     ).toBe(false);
     expect(
       isAppData({
         ...base,
-        students: [makeStudent({ lessonIds: ['nao-existe'] })],
+        reports: [
+          makeReport({ studentId: 'outro', curriculumIds: [lesson.id] }),
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      isAppData({
+        ...base,
+        curriculum: [{ ...lesson, studentId: 'nao-existe' }],
       }),
     ).toBe(false);
+    expect(isAppData({ ...base, curriculum: [lesson, { ...lesson }] })).toBe(
+      false,
+    );
+    // Lição guardada do antigo catálogo, sem dono.
+    expect(
+      isAppData({ ...base, curriculum: [{ ...lesson, studentId: null }] }),
+    ).toBe(true);
   });
 });
 
 describe('lições', () => {
   it('agrupa por material e conta lições feitas, sem cancelamentos', () => {
     let data = saveStudent(createInitialData(), makeStudent());
-    data = addCurriculumLessons(data, 'Book 2', ['Lesson 1', 'Lesson 2']);
-    data = addCurriculumLessons(data, 'Book 1', ['Lesson 1']);
+    data = addCurriculumLessons(data, 'aluno-1', 'Book 2', [
+      'Lesson 1',
+      'Lesson 2',
+    ]);
+    data = addCurriculumLessons(data, 'aluno-1', 'Book 1', ['Lesson 1']);
     const groups = groupByMaterial(data.curriculum);
     expect(groups.map((group) => group.material)).toEqual(['Book 1', 'Book 2']);
     expect(groups[1]!.lessons.map((lesson) => lesson.order)).toEqual([1, 2]);
@@ -754,7 +773,6 @@ describe('estado', () => {
     const studentV1: Record<string, unknown> = { ...makeStudent() };
     delete studentV1.renewal;
     delete studentV1.hasContract;
-    delete studentV1.lessonIds;
     const v1 = {
       students: [studentV1],
       reports: [],
@@ -801,7 +819,10 @@ describe('estado', () => {
     };
     const fromV5 = migrateAppData(5, v5);
     expect(isAppData(fromV5)).toBe(true);
-    expect(fromV5).toMatchObject({ students: [{ lessonIds: ['l1'] }] });
+    // Desde a versão 11, as lições viram do aluno (ver o teste da versão 10).
+    expect(fromV5).toMatchObject({
+      curriculum: [{ id: 'l1~aluno-1' }, { id: 'l2~aluno-1' }],
+    });
     expect(
       (fromV5 as { students: Record<string, unknown>[] }).students[0],
     ).not.toHaveProperty('materials');
@@ -818,10 +839,11 @@ describe('estado', () => {
         },
       ],
     };
-    expect(migrateAppData(6, v6)).toMatchObject({
-      students: [{ lessonIds: ['l2'] }],
-    });
     expect(isAppData(migrateAppData(6, v6))).toBe(true);
+    expect(
+      (migrateAppData(6, v6) as { students: Record<string, unknown>[] })
+        .students[0],
+    ).not.toHaveProperty('lessonIds');
 
     // Versão 7: escolas ganham contato, valor combinado e situação.
     const v7 = {
@@ -896,6 +918,45 @@ describe('estado', () => {
         { id: 'sem', chargesMonthly: false, billingStart: '2026-12-01' },
       ],
     });
+
+    // Versão 10: cada aluno ganha a cópia das lições que escolheu ou marcou
+    // em aulas; as aulas citam as cópias; lição de ninguém fica sem dono.
+    const fromV9Data = fromV9 as Record<string, unknown>;
+    const catalog = ['l1', 'l2', 'l3'].map((id, index) => ({
+      id,
+      material: 'Book 1',
+      title: `Unit ${index + 1}`,
+      order: index + 1,
+    }));
+    const v10 = {
+      ...fromV9Data,
+      students: (fromV9Data.students as Record<string, unknown>[]).map(
+        (student, index) => ({
+          ...student,
+          lessonIds: index === 0 ? ['l1'] : [],
+        }),
+      ),
+      curriculum: catalog,
+      reports: [
+        makeReport({ id: 'r1', studentId: 'sem', curriculumIds: ['l1', 'l2'] }),
+      ],
+    };
+    expect(isAppData(v10)).toBe(false);
+    const fromV10 = migrateAppData(10, v10) as {
+      students: Record<string, unknown>[];
+      curriculum: unknown[];
+      reports: { curriculumIds: string[] }[];
+    };
+    expect(isAppData(fromV10)).toBe(true);
+    expect(fromV10.curriculum).toEqual([
+      { ...catalog[2], studentId: null },
+      { ...catalog[0], id: 'l1~aluno-1', studentId: 'aluno-1' },
+      { ...catalog[0], id: 'l1~sem', studentId: 'sem' },
+      { ...catalog[1], id: 'l2~sem', studentId: 'sem' },
+    ]);
+    expect(fromV10.reports[0]!.curriculumIds).toEqual(['l1~sem', 'l2~sem']);
+    expect(fromV10.students[0]).not.toHaveProperty('lessonIds');
+    expect(fromV10.students[1]).not.toHaveProperty('lessonIds');
 
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();

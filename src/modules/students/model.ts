@@ -68,11 +68,6 @@ export interface Student {
   chargesMonthly: boolean;
   /** Início das mensalidades do aluno sem contrato (sem uso com contrato). */
   billingStart: string;
-  /**
-   * Lições do catálogo (ids) escolhidas para o aluno. Só elas aparecem para
-   * ele; nada é atribuído sem a professora escolher.
-   */
-  lessonIds: string[];
   status: StudentStatus;
   /** Vai renovar ou não o contrato atual; `null` se ainda não respondeu. */
   renewal: RenewalDecision | null;
@@ -101,9 +96,6 @@ export function isStudent(value: unknown): value is Student {
     typeof value.hasContract === 'boolean' &&
     typeof value.chargesMonthly === 'boolean' &&
     isIsoDate(value.billingStart) &&
-    Array.isArray(value.lessonIds) &&
-    value.lessonIds.every(isNonEmptyString) &&
-    new Set(value.lessonIds).size === value.lessonIds.length &&
     isOneOf(value.status, STUDENT_STATUSES) &&
     (value.renewal === null || isRenewalDecision(value.renewal)) &&
     isIsoDateTime(value.createdAt)

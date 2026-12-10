@@ -147,7 +147,6 @@ export function StudentFormPage({
       chargesMonthly: hasContract
         ? (current?.chargesMonthly ?? false)
         : chargesMonthly,
-      lessonIds: current?.lessonIds ?? [],
       notebookUrl: readOptionalUrl(form, 'notebookUrl'),
       notes: readText(form, 'notes'),
       status: form.get('status') === 'inactive' ? 'inactive' : 'active',

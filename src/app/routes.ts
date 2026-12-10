@@ -26,7 +26,6 @@ export type Route =
   /** `studentId` nulo: a professora escolhe o aluno no formulário. */
   | { name: 'report-new'; studentId: string | null }
   | { name: 'report-edit'; studentId: string; reportId: string }
-  | { name: 'curriculum' }
   /** `month` nulo: mês atual. */
   | { name: 'billing'; month: string | null }
   | { name: 'settings' };
@@ -47,13 +46,6 @@ export const SECTIONS = [
     short: 'Escolas',
     icon: 'school',
     path: '/escolas',
-  },
-  {
-    id: 'curriculum',
-    label: 'Lições',
-    short: 'Lições',
-    icon: 'book',
-    path: '/licoes',
   },
   {
     id: 'billing',
@@ -82,7 +74,6 @@ export type SectionId = (typeof SECTIONS)[number]['id'];
 export function sectionOf(route: Route): SectionId {
   switch (route.name) {
     case 'home':
-    case 'curriculum':
     case 'billing':
     case 'settings':
       return route.name;
@@ -128,8 +119,6 @@ export function pathOf(route: Route): string {
       return `/escolas/${segment(route.id)}`;
     case 'school-edit':
       return `/escolas/${segment(route.id)}/editar`;
-    case 'curriculum':
-      return '/licoes';
     case 'billing':
       return route.month === null
         ? '/financeiro'
@@ -162,7 +151,6 @@ export function routeFromPath(pathname: string): Route | null {
   if (rest.length > 0) return null;
 
   if (first === undefined) return { name: 'home' };
-  if (first === 'licoes' && second === undefined) return { name: 'curriculum' };
   if (first === 'configuracoes' && second === undefined)
     return { name: 'settings' };
   if (first === 'aulas' && second === 'nova' && third === undefined)

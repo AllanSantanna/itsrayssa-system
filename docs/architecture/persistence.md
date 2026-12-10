@@ -44,9 +44,9 @@ Banco `itsrayssa-system`, versão de esquema IndexedDB 1:
 
 | Campo            | Conteúdo                                                                                                                                                                           | Tipo e regras                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `students`       | Alunos: contato, aniversário, contrato, mensalidade, NF, caderno, resposta de renovação, com ou sem contrato, lições do catálogo escolhidas                                        | `Student` em `modules/students/model.ts`                                      |
-| `reports`        | Relatórios de aula (normal, reposição, cancelamento) e lições citadas                                                                                                              | `LessonReport`; aluno e lições precisam existir                               |
-| `curriculum`     | Catálogo de lições por material                                                                                                                                                    | `CurriculumLesson`                                                            |
+| `students`       | Alunos: contato, aniversário, contrato, mensalidade, NF, caderno, resposta de renovação, com ou sem contrato, mensalidade sem contrato                                             | `Student` em `modules/students/model.ts`                                      |
+| `reports`        | Relatórios de aula (normal, reposição, cancelamento) e lições citadas                                                                                                              | `LessonReport`; aluno e lições do próprio aluno precisam existir              |
+| `curriculum`     | Lições de cada aluno, por material                                                                                                                                                 | `CurriculumLesson`; o aluno precisa existir                                   |
 | `payments`       | Mensalidades pagas (mês, data, valor, NF emitida)                                                                                                                                  | `PaymentRecord`; no máximo um por aluno e mês                                 |
 | `vacations`      | Meses de férias (aluno não paga a mensalidade do mês)                                                                                                                              | `VacationMonth`; um por aluno e mês, nunca em mês pago                        |
 | `schools`        | Escolas de inglês: nome, contato responsável, telefone, e-mail, CNPJ, endereço, início da parceria, valor combinado (0 quando varia), dia do pagamento, NF, observações e situação | `School` em `modules/schools/model.ts`                                        |
@@ -64,18 +64,19 @@ retira dos relatórios que a citavam e dos alunos.
 
 ## Mudanças de formato
 
-| Versão | Publicada em | Mudança                                                                                                                                                                             |
-| ------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | 1.0.0        | Formato inicial                                                                                                                                                                     |
-| 2      | 1.1.0        | `vacations` (começa vazio na migração)                                                                                                                                              |
-| 3      | 1.1.0        | `Student.renewal` (começa `null`)                                                                                                                                                   |
-| 4      | 1.1.0        | `Student.hasContract` (começa `true`)                                                                                                                                               |
-| 5      | 1.1.0        | `schools` e `schoolPayments` (começam vazios)                                                                                                                                       |
-| 6      | 1.1.0        | `Student.materials` (começa com os materiais das lições já feitas); substituído na versão 7                                                                                         |
-| 7      | 1.1.0        | `Student.lessonIds` (lições escolhidas, uma a uma; os materiais marcados viram suas lições)                                                                                         |
-| 8      | 1.1.0        | `School` ganha contato, CNPJ, endereço, início da parceria (o mês do primeiro recebimento), valor combinado (começa 0: sem previsto), dia do pagamento (10), observações e situação |
-| 9      | 1.1.0        | `timeOff` (férias da professora; começa vazio)                                                                                                                                      |
-| 10     | (a publicar) | `Student.chargesMonthly` (começa `false`: nada muda) e `Student.billingStart` (sem contrato: o mês da atualização; com contrato: o início do contrato, sem uso)                     |
+| Versão | Publicada em | Mudança                                                                                                                                                                                                                               |
+| ------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | 1.0.0        | Formato inicial                                                                                                                                                                                                                       |
+| 2      | 1.1.0        | `vacations` (começa vazio na migração)                                                                                                                                                                                                |
+| 3      | 1.1.0        | `Student.renewal` (começa `null`)                                                                                                                                                                                                     |
+| 4      | 1.1.0        | `Student.hasContract` (começa `true`)                                                                                                                                                                                                 |
+| 5      | 1.1.0        | `schools` e `schoolPayments` (começam vazios)                                                                                                                                                                                         |
+| 6      | 1.1.0        | `Student.materials` (começa com os materiais das lições já feitas); substituído na versão 7                                                                                                                                           |
+| 7      | 1.1.0        | `Student.lessonIds` (lições escolhidas, uma a uma; os materiais marcados viram suas lições)                                                                                                                                           |
+| 8      | 1.1.0        | `School` ganha contato, CNPJ, endereço, início da parceria (o mês do primeiro recebimento), valor combinado (começa 0: sem previsto), dia do pagamento (10), observações e situação                                                   |
+| 9      | 1.1.0        | `timeOff` (férias da professora; começa vazio)                                                                                                                                                                                        |
+| 10     | (a publicar) | `Student.chargesMonthly` (começa `false`: nada muda) e `Student.billingStart` (sem contrato: o mês da atualização; com contrato: o início do contrato, sem uso)                                                                       |
+| 11     | (a publicar) | `CurriculumLesson.studentId` (cada aluno tem as próprias lições; cada um recebe a cópia das que escolheu ou marcou em aulas, e as aulas passam a citar as cópias; lição de ninguém fica guardada com `null`); sai `Student.lessonIds` |
 
 As migrações ficam em `MIGRATIONS` ([appState.ts](../../src/app/appState.ts)),
 um passo por versão de origem, aplicados em sequência por `migrateAppData`.
@@ -95,7 +96,7 @@ Arquivo JSON `itsrayssa-backup-AAAA-MM-DD.json`:
 ```json
 {
   "kind": "itsrayssa-system/backup",
-  "version": 10,
+  "version": 11,
   "exportedAt": "2026-12-08T15:00:00.000Z",
   "data": {
     "students": [],

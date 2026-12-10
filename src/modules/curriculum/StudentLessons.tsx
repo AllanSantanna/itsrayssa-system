@@ -1,22 +1,40 @@
 import { useState } from 'react';
 import type { AppData } from '../../app/appState';
-import { AppLink } from '../../app/AppLink';
-import { setStudentLessons } from '../../app/commands';
+import {
+  addCurriculumLessons,
+  deleteCurriculumLesson,
+  updateCurriculumLesson,
+} from '../../app/commands';
 import type { Commit } from '../../app/useAppState';
 import type { Student } from '../students/model';
+import { ActionButton } from '../../shared/components/ActionButton';
 import { Badge } from '../../shared/components/Badge';
 import { Button } from '../../shared/components/Button';
-import { Checkbox } from '../../shared/components/Checkbox';
+import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { Icon } from '../../shared/components/Icon';
+import { Modal } from '../../shared/components/Modal';
 import { Notice } from '../../shared/components/Notice';
+import { NumberStepper } from '../../shared/components/NumberStepper';
 import { ProgressBar } from '../../shared/components/ProgressBar';
+import { TextArea } from '../../shared/components/TextArea';
+import { TextInput } from '../../shared/components/TextInput';
 import { formatDate } from '../../shared/dates/civilDate';
-import { groupByMaterial, lessonsDone, lessonsForStudent } from './model';
+import { Field } from '../../shared/forms/Field';
+import { Form } from '../../shared/forms/Form';
+import {
+  FieldError,
+  readInteger,
+  readRequiredText,
+} from '../../shared/forms/formReaders';
+import { lessonsDone, lessonsOfStudent, type CurriculumLesson } from './model';
+
+const SAVE_ERROR =
+  'Não foi possível salvar. Os dados anteriores foram preservados; tente de novo.';
 
 /**
- * Aba Lições da ficha: escolha das lições do catálogo que o aluno faz e o
- * progresso dele nelas. Lição não escolhida não aparece para o aluno.
+ * Aba Lições da ficha: as lições do aluno (cada aluno tem as próprias),
+ * agrupadas por material, com o progresso; cadastro, edição e exclusão.
  */
 export function StudentLessons({
   data,
@@ -27,176 +45,225 @@ export function StudentLessons({
   commit: Commit;
   student: Student;
 }) {
-  const [choosing, setChoosing] = useState(student.lessonIds.length === 0);
-  const [problem, setProblem] = useState(false);
-  const allGroups = groupByMaterial(data.curriculum);
-  const groups = lessonsForStudent(allGroups, student);
+  const [formKey, setFormKey] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
+  const [editing, setEditing] = useState<CurriculumLesson | null>(null);
+  const [removing, setRemoving] = useState<CurriculumLesson | null>(null);
+  const groups = lessonsOfStudent(data.curriculum, student.id);
   const done = lessonsDone(data.reports, student.id);
+  const reportsCiting = (lessonId: string) =>
+    data.reports.filter((report) => report.curriculumIds.includes(lessonId))
+      .length;
 
-  async function save(lessonIds: readonly string[]) {
+  async function add(form: FormData) {
+    const material = readRequiredText(form, 'material', 'o material');
+    const titles = readRequiredText(form, 'titles', 'as lições')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (titles.length === 0)
+      throw new FieldError('titles', 'Preencha pelo menos uma lição.');
     const saved = await commit((state) =>
-      setStudentLessons(state, student.id, lessonIds),
+      addCurriculumLessons(state, student.id, material, titles),
     );
-    setProblem(!saved);
+    if (!saved) return SAVE_ERROR;
+    setMessage(
+      `${titles.length} ${titles.length === 1 ? 'lição adicionada' : 'lições adicionadas'} em ${material}.`,
+    );
+    setFormKey((key) => key + 1);
   }
-  const toggle = (id: string, chosen: boolean) =>
-    save(
-      chosen
-        ? [...student.lessonIds, id]
-        : student.lessonIds.filter((item) => item !== id),
-    );
-  const toggleAll = (ids: readonly string[], chosen: boolean) =>
-    save(
-      chosen
-        ? [...student.lessonIds, ...ids]
-        : student.lessonIds.filter((item) => !ids.includes(item)),
-    );
 
-  if (allGroups.length === 0)
-    return (
-      <section className="card">
-        <EmptyState
-          icon="book"
-          title="Nenhuma lição no catálogo"
-          action={
-            <AppLink
-              to={{ name: 'curriculum' }}
-              className="button button--secondary"
-            >
-              Cadastrar lições
-            </AppLink>
-          }
-        >
-          Cadastre as lições na aba Lições. Depois, escolha aqui quais delas
-          este aluno vai fazer.
-        </EmptyState>
-      </section>
+  async function update(lesson: CurriculumLesson, form: FormData) {
+    const changed: CurriculumLesson = {
+      ...lesson,
+      material: readRequiredText(form, 'material', 'o material'),
+      title: readRequiredText(form, 'title', 'o nome da lição'),
+      order: readInteger(form, 'order', 'a posição', { min: 1, max: 100_000 }),
+    };
+    const saved = await commit((state) =>
+      updateCurriculumLesson(state, changed),
     );
+    if (!saved) return SAVE_ERROR;
+    setEditing(null);
+    setMessage(`Lição “${changed.title}” atualizada.`);
+  }
 
-  const chosenCount = student.lessonIds.length;
+  async function remove(lesson: CurriculumLesson) {
+    const saved = await commit((state) =>
+      deleteCurriculumLesson(state, lesson.id),
+    );
+    setRemoving(null);
+    if (saved) setMessage(`Lição “${lesson.title}” excluída.`);
+  }
+
   return (
     <div className="stack">
-      <section className="card" aria-labelledby="student-lessons-choice">
-        <div className="card__header">
-          <h2 id="student-lessons-choice">Lições deste aluno</h2>
-          <Button
-            variant="text"
-            icon={choosing ? 'check' : 'edit'}
-            aria-expanded={choosing}
-            onClick={() => setChoosing(!choosing)}
-          >
-            {choosing ? 'Concluir escolha' : 'Escolher lições'}
-          </Button>
-        </div>
-        <p className="text-muted">
-          {chosenCount === 0
-            ? `Nenhuma lição escolhida. Só as lições escolhidas aparecem para ${student.name} no relatório de aula.`
-            : `${chosenCount} ${chosenCount === 1 ? 'lição escolhida' : 'lições escolhidas'}. Só elas aparecem para ${student.name} no relatório de aula.`}
-        </p>
-        {problem && (
-          <Notice tone="error" live>
-            Não foi possível salvar a escolha. Tente de novo.
-          </Notice>
-        )}
-        {choosing &&
-          allGroups.map((group) => {
-            const ids = group.lessons.map((lesson) => lesson.id);
-            const chosen = ids.filter((id) => student.lessonIds.includes(id));
-            return (
-              <fieldset key={group.material} className="lesson-choice">
-                <legend>
-                  {group.material}{' '}
-                  <span className="text-muted">
-                    ({chosen.length} de {ids.length})
-                  </span>
-                </legend>
-                <span className="lesson-choice__actions">
-                  <Button
-                    variant="text"
-                    disabled={chosen.length === ids.length}
-                    aria-label={`Marcar todas as lições de ${group.material}`}
-                    onClick={() => void toggleAll(ids, true)}
-                  >
-                    Marcar todas
-                  </Button>
-                  <Button
-                    variant="text"
-                    disabled={chosen.length === 0}
-                    aria-label={`Desmarcar todas as lições de ${group.material}`}
-                    onClick={() => void toggleAll(ids, false)}
-                  >
-                    Desmarcar todas
-                  </Button>
-                </span>
-                <div className="lesson-choice__items">
-                  {group.lessons.map((lesson) => (
-                    <Checkbox
-                      key={lesson.id}
-                      label={lesson.title}
-                      {...(done.has(lesson.id)
-                        ? { description: 'Já feita' }
-                        : {})}
-                      checked={student.lessonIds.includes(lesson.id)}
-                      onChange={(checked) => void toggle(lesson.id, checked)}
-                    />
-                  ))}
-                </div>
-              </fieldset>
-            );
-          })}
-      </section>
-      {groups.map((group) => {
-        const count = group.lessons.filter((lesson) =>
-          done.has(lesson.id),
-        ).length;
-        const nextLesson = group.lessons.find((lesson) => !done.has(lesson.id));
-        const headingId = `material-${group.lessons[0]!.id}`;
-        return (
-          <section
-            key={group.material}
-            className="card"
-            aria-labelledby={headingId}
-          >
-            <div className="card__header">
-              <h2 id={headingId}>{group.material}</h2>
-              <span className="text-muted">
-                {count} de {group.lessons.length}{' '}
-                {group.lessons.length === 1 ? 'lição' : 'lições'}
-              </span>
+      {message && (
+        <Notice tone="success" live>
+          {message}
+        </Notice>
+      )}
+      <section className="card" aria-labelledby="student-lessons-add">
+        <h2 id="student-lessons-add">Adicionar lições</h2>
+        <Form key={formKey} label="Adicionar lições" onSubmit={add}>
+          <div className="form-grid">
+            <Field
+              label="Material"
+              hint={
+                groups.length === 0
+                  ? 'Ex.: Book 1, Conversation, Business.'
+                  : `Para acrescentar a um material existente, use o mesmo nome: ${groups.map((group) => group.material).join(', ')}.`
+              }
+            >
+              <TextInput name="material" autoComplete="off" required />
+            </Field>
+            <div className="span-2">
+              <Field
+                label="Lições"
+                hint="Uma por linha, na ordem do material. Entram no fim do material."
+              >
+                <TextArea name="titles" rows={5} required />
+              </Field>
             </div>
-            <ProgressBar
-              label={`Progresso em ${group.material}`}
-              value={count}
-              max={group.lessons.length}
-            />
-            <ol className="list">
-              {group.lessons.map((lesson) => {
-                const dates = done.get(lesson.id);
-                return (
-                  <li key={lesson.id} className="lesson-item">
-                    <span
-                      className={`lesson-item__mark tone-${dates ? 'success' : 'neutral'}`}
-                    >
-                      <Icon name={dates ? 'check' : 'circle'} size={14} />
-                    </span>
-                    <span className="list-row__main">
-                      <span className="lesson-item__title">{lesson.title}</span>
-                      <span className="list-row__meta">
-                        {dates
-                          ? `Feita em ${dates.map(formatDate).join(', ')}`
-                          : 'Ainda não feita'}
+          </div>
+          <div className="form-actions">
+            <ActionButton type="submit" icon="plus">
+              Adicionar
+            </ActionButton>
+          </div>
+        </Form>
+      </section>
+
+      {groups.length === 0 ? (
+        <section className="card">
+          <EmptyState icon="book" title="Nenhuma lição ainda">
+            Adicione acima o material e as lições de {student.name}. Elas
+            aparecem no relatório de aula para marcar o que foi feito.
+          </EmptyState>
+        </section>
+      ) : (
+        groups.map((group) => {
+          const count = group.lessons.filter((lesson) =>
+            done.has(lesson.id),
+          ).length;
+          const nextLesson = group.lessons.find(
+            (lesson) => !done.has(lesson.id),
+          );
+          const headingId = `material-${group.lessons[0]!.id}`;
+          return (
+            <section
+              key={group.material}
+              className="card"
+              aria-labelledby={headingId}
+            >
+              <div className="card__header">
+                <h2 id={headingId}>{group.material}</h2>
+                <span className="text-muted">
+                  {count} de {group.lessons.length}{' '}
+                  {group.lessons.length === 1 ? 'lição' : 'lições'}
+                </span>
+              </div>
+              <ProgressBar
+                label={`Progresso em ${group.material}`}
+                value={count}
+                max={group.lessons.length}
+              />
+              <ol className="list">
+                {group.lessons.map((lesson) => {
+                  const dates = done.get(lesson.id);
+                  return (
+                    <li key={lesson.id} className="lesson-item">
+                      <span
+                        className={`lesson-item__mark tone-${dates ? 'success' : 'neutral'}`}
+                      >
+                        <Icon name={dates ? 'check' : 'circle'} size={14} />
                       </span>
-                    </span>
-                    {lesson === nextLesson && (
-                      <Badge tone="primary">Próxima</Badge>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        );
-      })}
+                      <span className="list-row__main">
+                        <span className="lesson-item__title">
+                          {lesson.title}
+                        </span>
+                        <span className="list-row__meta">
+                          {dates
+                            ? `Feita em ${dates.map(formatDate).join(', ')}`
+                            : 'Ainda não feita'}
+                        </span>
+                      </span>
+                      <span className="list-row__side">
+                        {lesson === nextLesson && (
+                          <Badge tone="primary">Próxima</Badge>
+                        )}
+                        <Button
+                          variant="text"
+                          icon="edit"
+                          aria-label={`Editar ${lesson.title}`}
+                          onClick={() => setEditing(lesson)}
+                        >
+                          <span className="hide-small">Editar</span>
+                        </Button>
+                        <Button
+                          variant="text"
+                          icon="trash"
+                          aria-label={`Excluir ${lesson.title}`}
+                          onClick={() => setRemoving(lesson)}
+                        >
+                          <span className="hide-small">Excluir</span>
+                        </Button>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })
+      )}
+
+      {editing && (
+        <Modal title="Editar lição" onClose={() => setEditing(null)}>
+          <Form label="Editar lição" onSubmit={(form) => update(editing, form)}>
+            <Field label="Nome da lição">
+              <TextInput name="title" required defaultValue={editing.title} />
+            </Field>
+            <Field label="Material">
+              <TextInput
+                name="material"
+                required
+                defaultValue={editing.material}
+              />
+            </Field>
+            <Field label="Posição no material">
+              <NumberStepper
+                label="posição"
+                name="order"
+                min={1}
+                max={100_000}
+                defaultValue={editing.order}
+              />
+            </Field>
+            <div className="form-actions">
+              <ActionButton type="submit" icon="check">
+                Salvar
+              </ActionButton>
+              <Button onClick={() => setEditing(null)}>Cancelar</Button>
+            </div>
+          </Form>
+        </Modal>
+      )}
+      {removing && (
+        <ConfirmDialog
+          title={`Excluir “${removing.title}”?`}
+          confirmLabel="Excluir lição"
+          onConfirm={() => remove(removing)}
+          onCancel={() => setRemoving(null)}
+        >
+          <p>
+            A lição sai das lições de {student.name}
+            {reportsCiting(removing.id) > 0 &&
+              ` e deixa de aparecer nos ${reportsCiting(removing.id)} relatórios de aula em que foi marcada`}
+            . Os relatórios continuam salvos.
+          </p>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }
