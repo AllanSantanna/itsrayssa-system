@@ -468,6 +468,44 @@ describe('financeiro', () => {
   });
 });
 
+describe('aluno sem contrato', () => {
+  it('cadastra sem contrato, registra aula e não gera mensalidade', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/alunos/novo');
+    fireEvent.change(screen.getByLabelText('Nome do aluno'), {
+      target: { value: 'Aluno Avulso' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Sem contrato' }));
+    expect(
+      screen.queryByLabelText('Valor da mensalidade'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Aluno Avulso' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Sem contrato').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
+    await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
+    fireEvent.change(screen.getByLabelText('O que vimos'), {
+      target: { value: 'Small talk' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Salvar/ }));
+    await screen.findByRole('heading', { level: 1, name: 'Aluno Avulso' });
+
+    fireEvent.click(
+      within(mainNav()).getByRole('link', { name: 'Financeiro' }),
+    );
+    expect(
+      screen.getByText('Nenhuma mensalidade neste mês'),
+    ).toBeInTheDocument();
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]).toMatchObject({ hasContract: false });
+    expect(stored.data.reports).toHaveLength(1);
+  });
+});
+
 describe('renovação de contrato', () => {
   it('pergunta no Início, guarda a resposta e lança a renovação', async () => {
     // Contrato de 6 meses que termina daqui a 10 dias.

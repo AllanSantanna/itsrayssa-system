@@ -36,6 +36,13 @@ import { ContractImport } from './contract/ContractImport';
 import type { ContractDraft } from './contract/parseContract';
 import { MAX_CONTRACT_MONTHS, type Student } from './model';
 
+type ContractChoice = 'with' | 'without';
+
+const contractOptions: readonly { value: ContractChoice; label: string }[] = [
+  { value: 'with', label: 'Com contrato' },
+  { value: 'without', label: 'Sem contrato' },
+];
+
 const SAVE_ERROR =
   'Não foi possível salvar. Os dados anteriores foram preservados; tente de novo.';
 
@@ -57,6 +64,9 @@ export function StudentFormPage({
     studentId === null
       ? null
       : (data.students.find((student) => student.id === studentId) ?? null);
+  const [contract, setContract] = useState<ContractChoice>(
+    current?.hasContract === false ? 'without' : 'with',
+  );
 
   if (studentId !== null && current === null) return <StudentNotFound />;
 
@@ -68,6 +78,7 @@ export function StudentFormPage({
     : { name: 'students' as const };
 
   async function submit(form: FormData) {
+    const hasContract = contract === 'with';
     const email = readText(form, 'email');
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       throw new FieldError(
@@ -88,17 +99,37 @@ export function StudentFormPage({
       phone,
       email,
       birthday: birthday || null,
-      contractStart: readDate(form, 'contractStart', 'o início do contrato'),
-      contractMonths: readInteger(form, 'contractMonths', 'a duração', {
-        min: 1,
-        max: MAX_CONTRACT_MONTHS,
-      }),
-      paymentDay: readInteger(form, 'paymentDay', 'o dia do pagamento', {
-        min: 1,
-        max: 31,
-      }),
-      monthlyFeeCents: readCents(form, 'monthlyFee', 'o valor da mensalidade'),
-      needsInvoice: form.get('needsInvoice') === 'on',
+      ...(hasContract
+        ? {
+            contractStart: readDate(
+              form,
+              'contractStart',
+              'o início do contrato',
+            ),
+            contractMonths: readInteger(form, 'contractMonths', 'a duração', {
+              min: 1,
+              max: MAX_CONTRACT_MONTHS,
+            }),
+            paymentDay: readInteger(form, 'paymentDay', 'o dia do pagamento', {
+              min: 1,
+              max: 31,
+            }),
+            monthlyFeeCents: readCents(
+              form,
+              'monthlyFee',
+              'o valor da mensalidade',
+            ),
+            needsInvoice: form.get('needsInvoice') === 'on',
+          }
+        : // Sem contrato: os dados de contrato anteriores ficam guardados.
+          {
+            contractStart: current?.contractStart ?? todayIso(),
+            contractMonths: current?.contractMonths ?? 6,
+            paymentDay: current?.paymentDay ?? 10,
+            monthlyFeeCents: current?.monthlyFeeCents ?? 0,
+            needsInvoice: current?.needsInvoice ?? false,
+          }),
+      hasContract,
       notebookUrl: readOptionalUrl(form, 'notebookUrl'),
       notes: readText(form, 'notes'),
       status: form.get('status') === 'inactive' ? 'inactive' : 'active',
@@ -150,6 +181,7 @@ export function StudentFormPage({
           <ContractImport
             onImport={(imported) => {
               setDraft(imported);
+              setContract('with');
               // Recria o formulário com os valores do contrato.
               setFormKey((key) => key + 1);
             }}
@@ -196,52 +228,66 @@ export function StudentFormPage({
 
           <section className="card" aria-labelledby="student-contract">
             <h2 id="student-contract">Contrato e pagamento</h2>
-            <div className="form-grid">
-              <Field label="Início do contrato">
-                <DateInput
-                  name="contractStart"
-                  required
-                  defaultValue={initial.contractStart ?? todayIso()}
-                />
-              </Field>
-              <Field label="Duração do contrato (meses)">
-                <NumberStepper
-                  label="duração do contrato"
-                  name="contractMonths"
-                  min={1}
-                  max={MAX_CONTRACT_MONTHS}
-                  required
-                  defaultValue={initial.contractMonths ?? 6}
-                />
-              </Field>
-              <Field label="Valor da mensalidade">
-                <MoneyInput
-                  name="monthlyFee"
-                  required
-                  {...(initial.monthlyFeeCents === undefined
-                    ? {}
-                    : { defaultCents: initial.monthlyFeeCents })}
-                />
-              </Field>
-              <Field label="Dia do pagamento" hint="Dia do mês em que vence.">
-                <NumberStepper
-                  label="dia do pagamento"
-                  name="paymentDay"
-                  min={1}
-                  max={31}
-                  required
-                  defaultValue={initial.paymentDay ?? 10}
-                />
-              </Field>
-              <div className="span-2">
-                <Checkbox
-                  name="needsInvoice"
-                  label="Precisa de nota fiscal"
-                  description="As mensalidades pagas entram na lista de notas a emitir."
-                  defaultChecked={current?.needsInvoice ?? false}
-                />
+            <ChoiceGroup
+              legend="Contrato"
+              name="contract"
+              options={contractOptions}
+              value={contract}
+              onChange={setContract}
+            />
+            {contract === 'with' ? (
+              <div className="form-grid">
+                <Field label="Início do contrato">
+                  <DateInput
+                    name="contractStart"
+                    required
+                    defaultValue={initial.contractStart ?? todayIso()}
+                  />
+                </Field>
+                <Field label="Duração do contrato (meses)">
+                  <NumberStepper
+                    label="duração do contrato"
+                    name="contractMonths"
+                    min={1}
+                    max={MAX_CONTRACT_MONTHS}
+                    required
+                    defaultValue={initial.contractMonths ?? 6}
+                  />
+                </Field>
+                <Field label="Valor da mensalidade">
+                  <MoneyInput
+                    name="monthlyFee"
+                    required
+                    {...(initial.monthlyFeeCents === undefined
+                      ? {}
+                      : { defaultCents: initial.monthlyFeeCents })}
+                  />
+                </Field>
+                <Field label="Dia do pagamento" hint="Dia do mês em que vence.">
+                  <NumberStepper
+                    label="dia do pagamento"
+                    name="paymentDay"
+                    min={1}
+                    max={31}
+                    required
+                    defaultValue={initial.paymentDay ?? 10}
+                  />
+                </Field>
+                <div className="span-2">
+                  <Checkbox
+                    name="needsInvoice"
+                    label="Precisa de nota fiscal"
+                    description="As mensalidades pagas entram na lista de notas a emitir."
+                    defaultChecked={current?.needsInvoice ?? false}
+                  />
+                </div>
               </div>
-            </div>
+            ) : (
+              <p className="text-muted">
+                Aluno sem contrato não gera mensalidades. Ele aparece para
+                registrar aulas e acompanhar lições normalmente.
+              </p>
+            )}
           </section>
 
           <section className="card" aria-labelledby="student-extra">

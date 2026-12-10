@@ -21,7 +21,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 3;
+export const APP_STATE_VERSION = 4;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -98,6 +98,20 @@ export function isAppData(value: unknown): value is AppData {
 
 type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
+/** Aplica `change` a cada aluno que for um objeto; o resto fica igual. */
+function mapStudents(
+  data: Record<string, unknown>,
+  change: (student: Record<string, unknown>) => Record<string, unknown>,
+): Record<string, unknown> {
+  if (!Array.isArray(data.students)) return data;
+  return {
+    ...data,
+    students: data.students.map((student: unknown) =>
+      isRecord(student) ? change(student) : student,
+    ),
+  };
+}
+
 /**
  * Passos de migração: a chave é a versão de origem e o passo produz os dados
  * da versão seguinte. Nunca altere um passo já publicado; acrescente outro.
@@ -106,14 +120,10 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // 1.0.x → meses de férias.
   1: (data) => ({ ...data, vacations: [] }),
   // Resposta sobre a renovação do contrato (ainda sem resposta).
-  2: (data) => ({
-    ...data,
-    students: Array.isArray(data.students)
-      ? data.students.map((student: unknown) =>
-          isRecord(student) ? { ...student, renewal: null } : student,
-        )
-      : data.students,
-  }),
+  2: (data) => mapStudents(data, (student) => ({ ...student, renewal: null })),
+  // Aluno sem contrato: todos os alunos existentes têm contrato.
+  3: (data) =>
+    mapStudents(data, (student) => ({ ...student, hasContract: true })),
 };
 
 /**

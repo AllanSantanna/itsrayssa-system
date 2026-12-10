@@ -42,17 +42,17 @@ Banco `itsrayssa-system`, versão de esquema IndexedDB 1:
 
 `data` segue `AppData`, validado por `isAppData` ao ler e antes de gravar:
 
-| Campo          | Conteúdo                                                                                | Tipo e regras                                          |
-| -------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `students`     | Alunos: contato, aniversário, contrato, mensalidade, NF, caderno, resposta de renovação | `Student` em `modules/students/model.ts`               |
-| `reports`      | Relatórios de aula (normal, reposição, cancelamento) e lições citadas                   | `LessonReport`; aluno e lições precisam existir        |
-| `curriculum`   | Catálogo de lições por material                                                         | `CurriculumLesson`                                     |
-| `payments`     | Mensalidades pagas (mês, data, valor, NF emitida)                                       | `PaymentRecord`; no máximo um por aluno e mês          |
-| `vacations`    | Meses de férias (aluno não paga a mensalidade do mês)                                   | `VacationMonth`; um por aluno e mês, nunca em mês pago |
-| `lastBackupAt` | Momento do último backup exportado                                                      | ISO ou `null`                                          |
+| Campo          | Conteúdo                                                                                                     | Tipo e regras                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `students`     | Alunos: contato, aniversário, contrato, mensalidade, NF, caderno, resposta de renovação, com ou sem contrato | `Student` em `modules/students/model.ts`               |
+| `reports`      | Relatórios de aula (normal, reposição, cancelamento) e lições citadas                                        | `LessonReport`; aluno e lições precisam existir        |
+| `curriculum`   | Catálogo de lições por material                                                                              | `CurriculumLesson`                                     |
+| `payments`     | Mensalidades pagas (mês, data, valor, NF emitida)                                                            | `PaymentRecord`; no máximo um por aluno e mês          |
+| `vacations`    | Meses de férias (aluno não paga a mensalidade do mês)                                                        | `VacationMonth`; um por aluno e mês, nunca em mês pago |
+| `lastBackupAt` | Momento do último backup exportado                                                                           | ISO ou `null`                                          |
 
 Mensalidades em aberto **não são gravadas**: são calculadas a partir do
-contrato (início, duração e dia do pagamento), dos pagamentos e dos meses de
+contrato (só de alunos com contrato) (início, duração e dia do pagamento), dos pagamentos e dos meses de
 férias registrados. Excluir um aluno apaga junto seus relatórios, pagamentos e
 férias; excluir uma lição a
 retira dos relatórios que a citavam.
@@ -64,6 +64,7 @@ retira dos relatórios que a citavam.
 | 1      | 1.0.0        | Formato inicial                        |
 | 2      | A publicar   | `vacations` (começa vazio na migração) |
 | 3      | A publicar   | `Student.renewal` (começa `null`)      |
+| 4      | A publicar   | `Student.hasContract` (começa `true`)  |
 
 As migrações ficam em `MIGRATIONS` ([appState.ts](../../src/app/appState.ts)),
 um passo por versão de origem, aplicados em sequência por `migrateAppData`.

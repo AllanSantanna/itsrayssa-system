@@ -95,6 +95,21 @@ describe('aluno', () => {
     expect(renewContract(data, 'aluno-1', 0)).toEqual(data);
   });
 
+  it('aluno sem contrato não gera mensalidade nem pede renovação', () => {
+    const student = makeStudent({ hasContract: false });
+    expect(contractState(student, today)).toEqual({ kind: 'none' });
+    expect(billingMonths(student, today)).toEqual([]);
+    expect(
+      renewalOf({
+        ...student,
+        renewal: { contractEnd: contractEnd(student), choice: 'renew' },
+      }),
+    ).toBeNull();
+    const data = saveStudent(createInitialData(), student);
+    expect(chargesForMonth(data.students, data, '2026-12', today)).toEqual([]);
+    expect(isAppData(data)).toBe(true);
+  });
+
   it('lista aniversários próximos só de alunos ativos', () => {
     const students = [
       makeStudent({ id: 'a', birthday: '2000-12-20' }),
@@ -328,6 +343,7 @@ describe('estado', () => {
     // Registro como a versão 1 (1.0.x) gravava: sem férias nem renovação.
     const studentV1: Record<string, unknown> = { ...makeStudent() };
     delete studentV1.renewal;
+    delete studentV1.hasContract;
     const v1 = {
       students: [studentV1],
       reports: [],
@@ -340,11 +356,15 @@ describe('estado', () => {
     expect(isAppData(fromV1)).toBe(true);
     expect(fromV1).toMatchObject({
       vacations: [],
-      students: [{ id: 'aluno-1', renewal: null }],
+      students: [{ id: 'aluno-1', renewal: null, hasContract: true }],
     });
 
     const v2 = { ...v1, vacations: [] };
     expect(isAppData(migrateAppData(2, v2))).toBe(true);
+    const v3 = { ...v2, students: [{ ...studentV1, renewal: null }] };
+    expect(migrateAppData(3, v3)).toMatchObject({
+      students: [{ hasContract: true }],
+    });
 
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();

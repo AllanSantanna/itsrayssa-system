@@ -56,6 +56,12 @@ export interface Student {
   /** Link padrão do caderno online; pré-preenche os relatórios de aula. */
   notebookUrl: string;
   notes: string;
+  /**
+   * `false`: aluno sem contrato (ex.: aulas avulsas). Não gera mensalidades
+   * e os campos de contrato ficam guardados sem uso, para voltar a valer se o
+   * contrato for ligado de novo.
+   */
+  hasContract: boolean;
   status: StudentStatus;
   /** Vai renovar ou não o contrato atual; `null` se ainda não respondeu. */
   renewal: RenewalDecision | null;
@@ -81,6 +87,7 @@ export function isStudent(value: unknown): value is Student {
     typeof value.needsInvoice === 'boolean' &&
     isString(value.notebookUrl) &&
     isString(value.notes) &&
+    typeof value.hasContract === 'boolean' &&
     isOneOf(value.status, STUDENT_STATUSES) &&
     (value.renewal === null || isRenewalDecision(value.renewal)) &&
     isIsoDateTime(value.createdAt)
@@ -93,12 +100,14 @@ export function contractEnd(student: Student): string {
 }
 
 export type ContractState =
+  | { kind: 'none' }
   | { kind: 'upcoming'; end: string }
   | { kind: 'active'; end: string; daysLeft: number }
   | { kind: 'ending'; end: string; daysLeft: number }
   | { kind: 'ended'; end: string; daysAgo: number };
 
 export function contractState(student: Student, today: string): ContractState {
+  if (!student.hasContract) return { kind: 'none' };
   const end = contractEnd(student);
   if (today < student.contractStart) return { kind: 'upcoming', end };
   const daysLeft = daysBetween(end, today);
@@ -110,7 +119,8 @@ export function contractState(student: Student, today: string): ContractState {
 
 /** Resposta sobre a renovação do contrato atual; `null` sem resposta. */
 export function renewalOf(student: Student): RenewalChoice | null {
-  return student.renewal?.contractEnd === contractEnd(student)
+  return student.hasContract &&
+    student.renewal?.contractEnd === contractEnd(student)
     ? student.renewal.choice
     : null;
 }

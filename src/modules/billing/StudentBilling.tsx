@@ -55,7 +55,9 @@ export function StudentBilling({
           <EmptyState icon="wallet" title="Nenhuma mensalidade até agora">
             {student.status === 'inactive'
               ? 'Aluno inativo não gera mensalidades novas.'
-              : 'As mensalidades aparecem a partir do mês de início do contrato.'}
+              : !student.hasContract
+                ? 'Aluno sem contrato não gera mensalidades.'
+                : 'As mensalidades aparecem a partir do mês de início do contrato.'}
           </EmptyState>
         ) : (
           <ChargeList charges={charges} commit={commit} show="month" />

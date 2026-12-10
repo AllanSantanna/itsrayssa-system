@@ -138,28 +138,37 @@ export function StudentSummary({
         </section>
         <section className="card" aria-labelledby="summary-contract">
           <h2 id="summary-contract">Contrato e pagamento</h2>
-          <dl className="details">
-            <div>
-              <dt>Período</dt>
-              <dd>
-                {formatDate(student.contractStart)} a{' '}
-                {formatDate(contractEnd(student))} (
-                {monthsLabel(student.contractMonths)})
-              </dd>
-            </div>
-            <div>
-              <dt>Mensalidade</dt>
-              <dd>{formatCents(student.monthlyFeeCents)}</dd>
-            </div>
-            <div>
-              <dt>Vencimento</dt>
-              <dd>Todo dia {student.paymentDay}</dd>
-            </div>
-            <div>
-              <dt>Nota fiscal</dt>
-              <dd>{student.needsInvoice ? 'Precisa de NF' : 'Não precisa'}</dd>
-            </div>
-          </dl>
+          {student.hasContract ? (
+            <dl className="details">
+              <div>
+                <dt>Período</dt>
+                <dd>
+                  {formatDate(student.contractStart)} a{' '}
+                  {formatDate(contractEnd(student))} (
+                  {monthsLabel(student.contractMonths)})
+                </dd>
+              </div>
+              <div>
+                <dt>Mensalidade</dt>
+                <dd>{formatCents(student.monthlyFeeCents)}</dd>
+              </div>
+              <div>
+                <dt>Vencimento</dt>
+                <dd>Todo dia {student.paymentDay}</dd>
+              </div>
+              <div>
+                <dt>Nota fiscal</dt>
+                <dd>
+                  {student.needsInvoice ? 'Precisa de NF' : 'Não precisa'}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="text-muted">
+              Aluno sem contrato: não gera mensalidades. Para cobrar todo mês,
+              edite o aluno e escolha “Com contrato”.
+            </p>
+          )}
           {renewalMessage && (
             <Notice tone="success" live>
               {renewalMessage}

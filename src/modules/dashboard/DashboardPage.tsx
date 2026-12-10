@@ -67,8 +67,12 @@ export function DashboardPage({
   const invoices = invoicesToIssue(data.students, data.payments);
   const birthdays = upcomingBirthdays(data.students, today, 30);
   const contracts = active
-    .map((student) => ({ student, state: contractState(student, today) }))
-    .filter(({ state }) => state.kind === 'ending' || state.kind === 'ended')
+    .flatMap((student) => {
+      const state = contractState(student, today);
+      return state.kind === 'ending' || state.kind === 'ended'
+        ? [{ student, state }]
+        : [];
+    })
     .sort((a, b) => a.state.end.localeCompare(b.state.end));
   const lessonsThisMonth = data.reports.filter(
     (report) => isTaught(report) && monthOf(report.date) === month,
