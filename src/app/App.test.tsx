@@ -67,7 +67,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   localStorage.clear();
-  sessionStorage.clear();
   delete document.documentElement.dataset.theme;
   delete document.documentElement.dataset.palette;
 });
@@ -294,40 +293,29 @@ describe('tema', () => {
 });
 
 describe('enfeites de época', () => {
-  it('liga, desliga e testa cada enfeite pelas Configurações', async () => {
-    await renderApp(freshRepository(), '/configuracoes');
-    const option = screen.getByRole('checkbox', { name: /Enfeites de época/ });
-    expect(option).toBeChecked();
-    fireEvent.click(screen.getByRole('radio', { name: 'São João' }));
-    expect(sessionStorage.getItem('itsrayssa-system:season-preview')).toBe(
-      'saojoao',
-    );
-    await waitFor(() =>
+  it('mostra o enfeite da época e desliga pelas Configurações', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 15, 12) });
+    try {
+      await renderApp(freshRepository(), '/configuracoes');
+      const option = screen.getByRole('checkbox', {
+        name: /Enfeites de época/,
+      });
+      expect(option).toBeChecked();
+      expect(
+        screen.getByText('Agora: São João, até 30/06/2026.'),
+      ).toBeVisible();
+      expect(screen.queryByRole('radio', { name: 'Natal' })).toBeNull();
       expect(
         document.querySelector('.season-garland[data-season="saojoao"]'),
-      ).not.toBeNull(),
-    );
-    fireEvent.click(
-      screen.getByRole('radio', { name: 'Normal (sem enfeite)' }),
-    );
-    expect(sessionStorage.getItem('itsrayssa-system:season-preview')).toBe(
-      'none',
-    );
-    await waitFor(() =>
-      expect(document.querySelector('.season-garland')).toBeNull(),
-    );
-    fireEvent.click(screen.getByRole('radio', { name: 'São João' }));
-    await waitFor(() =>
-      expect(document.querySelector('.season-garland')).not.toBeNull(),
-    );
-    fireEvent.click(option);
-    expect(localStorage.getItem('itsrayssa-system:seasonal')).toBe('off');
-    await waitFor(() =>
-      expect(document.querySelector('.season-garland')).toBeNull(),
-    );
-    expect(
-      screen.queryByRole('radio', { name: 'São João' }),
-    ).not.toBeInTheDocument();
+      ).not.toBeNull();
+      fireEvent.click(option);
+      expect(localStorage.getItem('itsrayssa-system:seasonal')).toBe('off');
+      await waitFor(() =>
+        expect(document.querySelector('.season-garland')).toBeNull(),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

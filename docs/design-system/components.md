@@ -78,9 +78,8 @@ A faixa ocupa o respiro superior do conteúdo; o enfeite do Início fica no cant
 do cartão de boas-vindas, que reserva espaço à direita para o texto; o do chão
 fica na lateral, atrás do Kiwi. Em Configurações > Aparência,
 [SeasonChoice](../../src/app/seasons/SeasonChoice.tsx) liga ou desliga os
-enfeites (`itsrayssa-system:seasonal`, ligados por padrão) e testa cada um em
-“Testar enfeite” (com “Normal (sem enfeite)” para comparar), que vale só na sessão (`sessionStorage`,
-`itsrayssa-system:season-preview`).
+enfeites (`itsrayssa-system:seasonal`, ligados por padrão) e mostra a época
+atual ou a próxima.
 
 ## Estrutura e conteúdo
 
