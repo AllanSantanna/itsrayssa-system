@@ -17,6 +17,27 @@ import {
 export const STUDENT_STATUSES = ['active', 'inactive'] as const;
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 
+export const RENEWAL_CHOICES = ['renew', 'leave'] as const;
+export type RenewalChoice = (typeof RENEWAL_CHOICES)[number];
+
+/**
+ * Resposta da professora sobre a renovação de um contrato. Vale só para o
+ * contrato que termina em `contractEnd`: ao mudar o contrato, a resposta
+ * antiga deixa de valer sozinha.
+ */
+export interface RenewalDecision {
+  contractEnd: string;
+  choice: RenewalChoice;
+}
+
+function isRenewalDecision(value: unknown): value is RenewalDecision {
+  return (
+    isRecord(value) &&
+    isIsoDate(value.contractEnd) &&
+    isOneOf(value.choice, RENEWAL_CHOICES)
+  );
+}
+
 export interface Student {
   id: string;
   name: string;
@@ -35,7 +56,20 @@ export interface Student {
   /** Link padrão do caderno online; pré-preenche os relatórios de aula. */
   notebookUrl: string;
   notes: string;
+  /**
+   * `false`: aluno sem contrato (ex.: aulas avulsas). Não gera mensalidades
+   * e os campos de contrato ficam guardados sem uso, para voltar a valer se o
+   * contrato for ligado de novo.
+   */
+  hasContract: boolean;
+  /**
+   * Lições do catálogo (ids) escolhidas para o aluno. Só elas aparecem para
+   * ele; nada é atribuído sem a professora escolher.
+   */
+  lessonIds: string[];
   status: StudentStatus;
+  /** Vai renovar ou não o contrato atual; `null` se ainda não respondeu. */
+  renewal: RenewalDecision | null;
   createdAt: string;
 }
 
@@ -58,7 +92,12 @@ export function isStudent(value: unknown): value is Student {
     typeof value.needsInvoice === 'boolean' &&
     isString(value.notebookUrl) &&
     isString(value.notes) &&
+    typeof value.hasContract === 'boolean' &&
+    Array.isArray(value.lessonIds) &&
+    value.lessonIds.every(isNonEmptyString) &&
+    new Set(value.lessonIds).size === value.lessonIds.length &&
     isOneOf(value.status, STUDENT_STATUSES) &&
+    (value.renewal === null || isRenewalDecision(value.renewal)) &&
     isIsoDateTime(value.createdAt)
   );
 }
@@ -69,12 +108,14 @@ export function contractEnd(student: Student): string {
 }
 
 export type ContractState =
+  | { kind: 'none' }
   | { kind: 'upcoming'; end: string }
   | { kind: 'active'; end: string; daysLeft: number }
   | { kind: 'ending'; end: string; daysLeft: number }
   | { kind: 'ended'; end: string; daysAgo: number };
 
 export function contractState(student: Student, today: string): ContractState {
+  if (!student.hasContract) return { kind: 'none' };
   const end = contractEnd(student);
   if (today < student.contractStart) return { kind: 'upcoming', end };
   const daysLeft = daysBetween(end, today);
@@ -82,6 +123,14 @@ export function contractState(student: Student, today: string): ContractState {
   return daysLeft <= CONTRACT_WARNING_DAYS
     ? { kind: 'ending', end, daysLeft }
     : { kind: 'active', end, daysLeft };
+}
+
+/** Resposta sobre a renovação do contrato atual; `null` sem resposta. */
+export function renewalOf(student: Student): RenewalChoice | null {
+  return student.hasContract &&
+    student.renewal?.contractEnd === contractEnd(student)
+    ? student.renewal.choice
+    : null;
 }
 
 /** Aniversários de alunos ativos nos próximos `days` dias, do mais próximo. */
@@ -122,10 +171,4 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-/** Link do WhatsApp para o telefone (assume Brasil quando sem DDI). */
-export function whatsappUrl(phone: string): string | null {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length < 10) return null;
-  const full = digits.length <= 11 ? `55${digits}` : digits;
-  return `https://wa.me/${full}`;
-}
+export { whatsappUrl } from '../../shared/phone/phone';

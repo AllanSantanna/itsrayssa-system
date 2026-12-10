@@ -5,7 +5,12 @@ import { deleteReport, saveReport } from '../../app/commands';
 import { useNavigation } from '../../app/navigation';
 import type { Route } from '../../app/routes';
 import type { Commit } from '../../app/useAppState';
-import { groupByMaterial, lessonsDone } from '../curriculum/model';
+import {
+  groupByMaterial,
+  lessonsDone,
+  lessonsForStudent,
+} from '../curriculum/model';
+import type { Student } from '../students/model';
 import { ActionButton } from '../../shared/components/ActionButton';
 import { Button } from '../../shared/components/Button';
 import { Checkbox } from '../../shared/components/Checkbox';
@@ -267,6 +272,7 @@ export function ReportFormPage({
             current={current}
             notebookUrl={current?.notebookUrl ?? student?.notebookUrl ?? ''}
             groups={groups}
+            student={student}
             done={done}
           />
         </div>
@@ -310,14 +316,24 @@ function TaughtFields({
   current,
   notebookUrl,
   groups,
+  student,
   done,
 }: {
   current: LessonReport | null;
   notebookUrl: string;
   groups: ReturnType<typeof groupByMaterial>;
+  student: Student | null;
   done: Map<string, string[]>;
 }) {
   const taught = current?.type === 'cancelled' ? null : current;
+  const [showAll, setShowAll] = useState(false);
+  const own = student
+    ? lessonsForStudent(groups, student, taught?.curriculumIds ?? [])
+    : [];
+  const visible = showAll ? groups : own;
+  const countLessons = (items: typeof groups) =>
+    items.reduce((total, group) => total + group.lessons.length, 0);
+  const hidden = countLessons(groups) - countLessons(own);
   return (
     <>
       <section className="card" aria-labelledby="report-content">
@@ -338,31 +354,62 @@ function TaughtFields({
               <AppLink to={{ name: 'curriculum' }}>Lições</AppLink> para marcar
               o que cada aluno já fez.
             </p>
+          ) : !student ? (
+            <p className="text-muted">
+              Escolha o aluno para ver as lições dele.
+            </p>
           ) : (
-            groups.map((group) => (
-              <div key={group.material} className="lesson-picker__group">
-                <h3>{group.material}</h3>
-                {group.lessons.map((lesson) => {
-                  const dates = done.get(lesson.id);
-                  return (
-                    <Checkbox
-                      key={lesson.id}
-                      name="curriculum"
-                      value={lesson.id}
-                      label={lesson.title}
-                      {...(dates
-                        ? {
-                            description: `Já feita em ${dates.map(formatDate).join(', ')}`,
-                          }
-                        : {})}
-                      defaultChecked={
-                        taught?.curriculumIds.includes(lesson.id) ?? false
-                      }
-                    />
-                  );
-                })}
-              </div>
-            ))
+            <>
+              {own.length === 0 && !showAll && (
+                <p className="text-muted">
+                  Nenhuma lição escolhida para {student.name}. Escolha na aba
+                  Lições da ficha ou mostre todas as lições.
+                </p>
+              )}
+              {hidden > 0 && (
+                <p className="lesson-picker__toggle">
+                  <Button
+                    variant="text"
+                    aria-expanded={showAll}
+                    onClick={() => setShowAll(!showAll)}
+                  >
+                    {showAll
+                      ? 'Mostrar só as lições do aluno'
+                      : `Mostrar todas as lições (${hidden} ${hidden === 1 ? 'oculta' : 'ocultas'})`}
+                  </Button>
+                  {showAll && (
+                    <span className="text-muted">
+                      Lição marcada fora da lista passa a fazer parte das lições
+                      do aluno.
+                    </span>
+                  )}
+                </p>
+              )}
+              {visible.map((group) => (
+                <div key={group.material} className="lesson-picker__group">
+                  <h3>{group.material}</h3>
+                  {group.lessons.map((lesson) => {
+                    const dates = done.get(lesson.id);
+                    return (
+                      <Checkbox
+                        key={lesson.id}
+                        name="curriculum"
+                        value={lesson.id}
+                        label={lesson.title}
+                        {...(dates
+                          ? {
+                              description: `Já feita em ${dates.map(formatDate).join(', ')}`,
+                            }
+                          : {})}
+                        defaultChecked={
+                          taught?.curriculumIds.includes(lesson.id) ?? false
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </>
           )}
         </fieldset>
       </section>

@@ -3,29 +3,75 @@ import {
   billingMonths,
   chargesForMonth,
   chargesOfStudent,
+  countByFilter,
+  filterCharges,
+  paymentDays,
   invoicesToIssue,
   monthTotals,
   openCharges,
 } from '../modules/billing/model';
-import { groupByMaterial, lessonsDone } from '../modules/curriculum/model';
+import {
+  addTotals,
+  chargesOfSchool,
+  openSchoolCharges,
+  receiptsTotal,
+  schoolChargesForMonth,
+  schoolInvoicesToIssue,
+  schoolMonthTotals,
+  schoolReceiptsForMonth,
+} from '../modules/billing/schools';
+import {
+  overlappingTimeOff,
+  timeOffInMonth,
+  timeOffOn,
+} from '../modules/billing/timeOff';
+import {
+  formatCnpj,
+  isValidCnpj,
+  matchesSchoolSearch,
+} from '../modules/schools/model';
+import {
+  groupByMaterial,
+  lessonsDone,
+  lessonsForStudent,
+} from '../modules/curriculum/model';
 import {
   contractEnd,
   contractState,
   initials,
+  renewalOf,
   matchesSearch,
   upcomingBirthdays,
   whatsappUrl,
 } from '../modules/students/model';
-import { makeReport, makeStudent } from '../test/fixtures';
-import { createInitialData, isAppData, type AppData } from './appState';
+import { makeReport, makeSchool, makeStudent } from '../test/fixtures';
+import {
+  APP_STATE_VERSION,
+  createInitialData,
+  isAppData,
+  migrateAppData,
+  type AppData,
+} from './appState';
 import {
   addCurriculumLessons,
   deleteCurriculumLesson,
+  deleteSchool,
+  deleteSchoolPayment,
   deleteStudent,
+  deleteTimeOff,
+  saveTimeOff,
   recordPayment,
+  renewContract,
+  setRenewal,
+  setStudentStatus,
   saveReport,
   saveStudent,
+  saveSchool,
+  saveSchoolPayment,
   setInvoiceIssued,
+  setSchoolInvoiceIssued,
+  setStudentLessons,
+  setVacation,
 } from './commands';
 
 const today = '2026-12-08';
@@ -48,6 +94,53 @@ describe('aluno', () => {
       daysAgo: 1,
     });
     expect(contractState(student, '2026-08-01').kind).toBe('upcoming');
+  });
+
+  it('guarda a resposta de renovação só para o contrato atual', () => {
+    let data = saveStudent(createInitialData(), makeStudent());
+    data = setRenewal(data, 'aluno-1', 'leave');
+    expect(data.students[0]!.renewal).toEqual({
+      contractEnd: '2027-02-28',
+      choice: 'leave',
+    });
+    expect(renewalOf(data.students[0]!)).toBe('leave');
+    // Contrato alterado: a resposta antiga deixa de valer.
+    const changed = { ...data.students[0]!, contractMonths: 12 };
+    expect(renewalOf(changed)).toBeNull();
+    data = setRenewal(data, 'aluno-1', null);
+    expect(renewalOf(data.students[0]!)).toBeNull();
+    data = setStudentStatus(data, 'aluno-1', 'inactive');
+    expect(data.students[0]!.status).toBe('inactive');
+    expect(isAppData(data)).toBe(true);
+  });
+
+  it('renova mantendo o início e o histórico de mensalidades', () => {
+    let data = saveStudent(createInitialData(), makeStudent());
+    data = setRenewal(data, 'aluno-1', 'renew');
+    data = renewContract(data, 'aluno-1', 6);
+    const student = data.students[0]!;
+    expect(student.contractStart).toBe('2026-09-01');
+    expect(student.contractMonths).toBe(12);
+    expect(contractEnd(student)).toBe('2027-08-31');
+    expect(student.renewal).toBeNull();
+    // Acima do limite ou inválido: nada muda.
+    expect(renewContract(data, 'aluno-1', 60)).toEqual(data);
+    expect(renewContract(data, 'aluno-1', 0)).toEqual(data);
+  });
+
+  it('aluno sem contrato não gera mensalidade nem pede renovação', () => {
+    const student = makeStudent({ hasContract: false });
+    expect(contractState(student, today)).toEqual({ kind: 'none' });
+    expect(billingMonths(student, today)).toEqual([]);
+    expect(
+      renewalOf({
+        ...student,
+        renewal: { contractEnd: contractEnd(student), choice: 'renew' },
+      }),
+    ).toBeNull();
+    const data = saveStudent(createInitialData(), student);
+    expect(chargesForMonth(data.students, data, '2026-12', today)).toEqual([]);
+    expect(isAppData(data)).toBe(true);
   });
 
   it('lista aniversários próximos só de alunos ativos', () => {
@@ -116,7 +209,7 @@ describe('mensalidades', () => {
       amountCents: 45000,
       paidOn: '2026-10-30',
     });
-    const charges = chargesOfStudent(student, data.payments, today);
+    const charges = chargesOfStudent(student, data, today);
     expect(
       charges.map((charge) => [charge.month, charge.status, charge.dueDate]),
     ).toEqual([
@@ -125,11 +218,9 @@ describe('mensalidades', () => {
       ['2026-10', 'paid', '2026-10-31'],
     ]);
     expect(charges[2]!.amountCents).toBe(45000);
-    expect(openCharges(data.students, data.payments, today)).toHaveLength(2);
+    expect(openCharges(data.students, data, today)).toHaveLength(2);
     expect(
-      monthTotals(
-        chargesForMonth(data.students, data.payments, '2026-11', today),
-      ),
+      monthTotals(chargesForMonth(data.students, data, '2026-11', today)),
     ).toEqual({
       expectedCents: 50000,
       receivedCents: 0,
@@ -149,11 +240,122 @@ describe('mensalidades', () => {
     });
     expect(invoicesToIssue(data.students, data.payments)).toHaveLength(1);
     expect(
-      chargesForMonth(data.students, data.payments, '2026-12', today)[0]!
-        .invoicePending,
+      chargesForMonth(data.students, data, '2026-12', today)[0]!.invoicePending,
     ).toBe(true);
     data = setInvoiceIssued(data, data.payments[0]!.id, true);
     expect(invoicesToIssue(data.students, data.payments)).toHaveLength(0);
+  });
+
+  it('filtra, busca e ordena mensalidades', () => {
+    const bea = makeStudent({
+      id: 'bea',
+      name: 'Bea Exemplo',
+      contractStart: '2026-12-01',
+      paymentDay: 5,
+    });
+    const ana = makeStudent({
+      id: 'ana',
+      name: 'Ana Exemplo',
+      contractStart: '2026-12-01',
+      paymentDay: 20,
+      needsInvoice: true,
+    });
+    let data = saveStudent(saveStudent(createInitialData(), bea), ana);
+    data = recordPayment(data, {
+      studentId: 'ana',
+      month: '2026-12',
+      amountCents: 1,
+      paidOn: '2026-12-01',
+    });
+    const charges = chargesForMonth(data.students, data, '2026-12', today);
+    const ids = (items: readonly { student: { id: string } }[]) =>
+      items.map((item) => item.student.id);
+    expect(countByFilter(charges)).toEqual({
+      all: 2,
+      open: 1,
+      late: 1,
+      paid: 1,
+      invoice: 1,
+    });
+    expect(ids(filterCharges(charges, 'all', '', 'due'))).toEqual([
+      'bea',
+      'ana',
+    ]);
+    expect(ids(filterCharges(charges, 'all', '', 'name'))).toEqual([
+      'ana',
+      'bea',
+    ]);
+    expect(ids(filterCharges(charges, 'late', '', 'due'))).toEqual(['bea']);
+    expect(ids(filterCharges(charges, 'invoice', '', 'due'))).toEqual(['ana']);
+    expect(ids(filterCharges(charges, 'all', 'béa', 'due'))).toEqual(['bea']);
+  });
+
+  it('agrupa vencimentos por dia com o tom mais urgente', () => {
+    const early = makeStudent({
+      id: 'a',
+      contractStart: '2026-12-01',
+      paymentDay: 5,
+    });
+    const paid = makeStudent({
+      id: 'b',
+      contractStart: '2026-12-01',
+      paymentDay: 5,
+    });
+    const later = makeStudent({
+      id: 'c',
+      contractStart: '2026-12-01',
+      paymentDay: 20,
+    });
+    let data = saveStudent(createInitialData(), early);
+    data = saveStudent(saveStudent(data, paid), later);
+    data = recordPayment(data, {
+      studentId: 'b',
+      month: '2026-12',
+      amountCents: 1,
+      paidOn: '2026-12-04',
+    });
+    const days = paymentDays(
+      chargesForMonth(data.students, data, '2026-12', today),
+    );
+    expect([...days.keys()].sort()).toEqual(['2026-12-05', '2026-12-20']);
+    expect(days.get('2026-12-05')).toMatchObject({ tone: 'late' });
+    expect(days.get('2026-12-05')!.charges).toHaveLength(2);
+    expect(days.get('2026-12-20')).toMatchObject({ tone: 'pending' });
+  });
+
+  it('mês de férias não é cobrado nem conta como atraso', () => {
+    let data = saveStudent(createInitialData(), student);
+    data = setVacation(data, student.id, '2026-11', true);
+    const november = chargesForMonth(data.students, data, '2026-11', today);
+    expect(november[0]!.status).toBe('vacation');
+    expect(monthTotals(november)).toEqual({
+      expectedCents: 0,
+      receivedCents: 0,
+      openCents: 0,
+      lateCount: 0,
+    });
+    expect(
+      openCharges(data.students, data, today).map((charge) => charge.month),
+    ).toEqual(['2026-10', '2026-12']);
+    expect(isAppData(data)).toBe(true);
+
+    // Marcar de novo não duplica; pagar o mês tira as férias.
+    data = setVacation(data, student.id, '2026-11', true);
+    expect(data.vacations).toHaveLength(1);
+    data = recordPayment(data, {
+      studentId: student.id,
+      month: '2026-11',
+      amountCents: 50000,
+      paidOn: '2026-11-30',
+    });
+    expect(data.vacations).toEqual([]);
+    // Mês pago não vira férias.
+    data = setVacation(data, student.id, '2026-11', true);
+    expect(data.vacations).toEqual([]);
+
+    data = setVacation(data, student.id, '2026-10', true);
+    data = setVacation(data, student.id, '2026-10', false);
+    expect(data.vacations).toEqual([]);
   });
 
   it('registrar de novo o mesmo mês substitui, sem duplicar', () => {
@@ -167,6 +369,312 @@ describe('mensalidades', () => {
     data = recordPayment(data, { ...payment, amountCents: 2 });
     expect(data.payments).toHaveLength(1);
     expect(data.payments[0]!.amountCents).toBe(2);
+  });
+});
+
+describe('escolas de inglês', () => {
+  const school = makeSchool();
+  const payment = {
+    id: 'rec-1',
+    schoolId: 'escola-1',
+    month: '2026-12',
+    amountCents: 120000,
+    receivedOn: '2026-12-05',
+    description: 'Aulas de novembro',
+    invoiceIssued: false,
+  };
+
+  it('lista recebimentos do mês e notas a emitir', () => {
+    let data = saveSchool(createInitialData(), school);
+    data = saveSchoolPayment(data, payment);
+    data = saveSchoolPayment(data, {
+      ...payment,
+      id: 'rec-2',
+      month: '2026-11',
+      amountCents: 1,
+    });
+    expect(isAppData(data)).toBe(true);
+    const december = schoolReceiptsForMonth(
+      data.schools,
+      data.schoolPayments,
+      '2026-12',
+    );
+    expect(december.map((receipt) => receipt.payment.id)).toEqual(['rec-1']);
+    expect(receiptsTotal(december)).toBe(120000);
+    expect(
+      schoolInvoicesToIssue(data.schools, data.schoolPayments),
+    ).toHaveLength(2);
+    data = setSchoolInvoiceIssued(data, 'rec-1', true);
+    expect(
+      schoolInvoicesToIssue(data.schools, data.schoolPayments).map(
+        (receipt) => receipt.payment.id,
+      ),
+    ).toEqual(['rec-2']);
+    data = saveSchool(data, { ...school, needsInvoice: false });
+    expect(
+      schoolInvoicesToIssue(data.schools, data.schoolPayments),
+    ).toHaveLength(0);
+    data = deleteSchoolPayment(data, 'rec-2');
+    expect(data.schoolPayments).toHaveLength(1);
+  });
+
+  it('excluir a escola apaga os recebimentos dela', () => {
+    let data = saveSchool(createInitialData(), school);
+    data = saveSchoolPayment(data, payment);
+    data = deleteSchool(data, 'escola-1');
+    expect(data.schools).toEqual([]);
+    expect(data.schoolPayments).toEqual([]);
+    expect(isAppData(data)).toBe(true);
+  });
+
+  it('calcula o pagamento previsto, a situação e os atrasos', () => {
+    let data = saveSchool(createInitialData(), school);
+    // Outubro e novembro sem recebimento, dezembro vence dia 5 (já passou).
+    expect(
+      chargesOfSchool(school, data.schoolPayments, today).map((charge) => [
+        charge.month,
+        charge.status,
+      ]),
+    ).toEqual([
+      ['2026-12', 'late'],
+      ['2026-11', 'late'],
+      ['2026-10', 'late'],
+    ]);
+    data = saveSchoolPayment(data, { ...payment, month: '2026-10' });
+    data = saveSchoolPayment(data, {
+      ...payment,
+      id: 'rec-2',
+      month: '2026-11',
+      amountCents: 60000,
+    });
+    data = saveSchoolPayment(data, {
+      ...payment,
+      id: 'rec-3',
+      month: '2026-11',
+      amountCents: 60000,
+    });
+    const november = schoolChargesForMonth(
+      data.schools,
+      data.schoolPayments,
+      '2026-11',
+      today,
+    );
+    expect(november).toMatchObject([
+      { status: 'paid', receivedCents: 120000, expectedCents: 120000 },
+    ]);
+    expect(november[0]!.receipts).toHaveLength(2);
+
+    // Dezembro ainda não venceu no dia 3.
+    expect(
+      schoolChargesForMonth(
+        data.schools,
+        data.schoolPayments,
+        '2026-12',
+        '2026-12-03',
+      )[0]!.status,
+    ).toBe('pending');
+    expect(
+      openSchoolCharges(data.schools, data.schoolPayments, today).map(
+        (charge) => charge.month,
+      ),
+    ).toEqual(['2026-12']);
+
+    const totals = schoolMonthTotals(
+      schoolChargesForMonth(
+        data.schools,
+        data.schoolPayments,
+        '2026-12',
+        today,
+      ),
+    );
+    expect(totals).toEqual({
+      expectedCents: 120000,
+      receivedCents: 0,
+      openCents: 120000,
+      lateCount: 1,
+    });
+    expect(addTotals(totals, totals).openCents).toBe(240000);
+  });
+
+  it('sem valor combinado ou inativa, a escola não tem previsto nem atraso', () => {
+    let data = saveSchool(
+      createInitialData(),
+      makeSchool({ monthlyFeeCents: 0 }),
+    );
+    expect(openSchoolCharges(data.schools, data.schoolPayments, today)).toEqual(
+      [],
+    );
+    data = saveSchoolPayment(data, payment);
+    expect(
+      schoolChargesForMonth(
+        data.schools,
+        data.schoolPayments,
+        '2026-12',
+        today,
+      ),
+    ).toMatchObject([{ status: 'paid', receivedCents: 120000 }]);
+
+    data = saveSchool(data, makeSchool({ status: 'inactive' }));
+    expect(openSchoolCharges(data.schools, data.schoolPayments, today)).toEqual(
+      [],
+    );
+    // O que já foi recebido continua aparecendo no mês.
+    expect(
+      schoolChargesForMonth(
+        data.schools,
+        data.schoolPayments,
+        '2026-12',
+        today,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('formata e confere o CNPJ e busca escolas', () => {
+    expect(formatCnpj('11222333000181')).toBe('11.222.333/0001-81');
+    expect(formatCnpj('1122')).toBe('11.22');
+    expect(isValidCnpj('11.222.333/0001-81')).toBe(true);
+    expect(isValidCnpj('11.222.333/0001-82')).toBe(false);
+    expect(isValidCnpj('11.111.111/1111-11')).toBe(false);
+    expect(isValidCnpj('1122233300018')).toBe(false);
+    expect(matchesSchoolSearch(school, 'contato')).toBe(true);
+    expect(matchesSchoolSearch(school, '93000')).toBe(true);
+    expect(matchesSchoolSearch(school, 'outra')).toBe(false);
+  });
+
+  it('recusa escola com dados inválidos', () => {
+    const base = createInitialData();
+    expect(isAppData({ ...base, schools: [school] })).toBe(true);
+    expect(
+      isAppData({ ...base, schools: [{ ...school, paymentDay: 32 }] }),
+    ).toBe(false);
+    expect(
+      isAppData({ ...base, schools: [{ ...school, monthlyFeeCents: -1 }] }),
+    ).toBe(false);
+    expect(
+      isAppData({ ...base, schools: [{ ...school, status: 'pausada' }] }),
+    ).toBe(false);
+  });
+
+  it('recusa recebimento de escola inexistente', () => {
+    expect(
+      isAppData({ ...createInitialData(), schoolPayments: [payment] }),
+    ).toBe(false);
+  });
+});
+
+describe('férias da professora', () => {
+  const period = {
+    id: 'f1',
+    start: '2026-12-20',
+    end: '2027-01-05',
+    description: 'Viagem',
+  };
+
+  it('acha o período de cada dia e de cada mês', () => {
+    let data = saveTimeOff(createInitialData(), period);
+    expect(isAppData(data)).toBe(true);
+    expect(timeOffOn(data.timeOff, '2026-12-19')).toBeUndefined();
+    expect(timeOffOn(data.timeOff, '2026-12-20')).toBe(period);
+    expect(timeOffOn(data.timeOff, '2027-01-05')).toBe(period);
+    expect(timeOffInMonth(data.timeOff, '2026-12')).toEqual([period]);
+    expect(timeOffInMonth(data.timeOff, '2027-01')).toEqual([period]);
+    expect(timeOffInMonth(data.timeOff, '2027-02')).toEqual([]);
+    expect(
+      overlappingTimeOff(data.timeOff, {
+        ...period,
+        id: 'f2',
+        start: '2027-01-05',
+        end: '2027-01-06',
+      }),
+    ).toBe(period);
+    // Corrigir o próprio período não conta como sobreposição.
+    expect(
+      overlappingTimeOff(data.timeOff, { ...period, end: '2027-01-10' }),
+    ).toBeUndefined();
+    data = saveTimeOff(data, { ...period, end: '2027-01-10' });
+    expect(data.timeOff).toHaveLength(1);
+    data = deleteTimeOff(data, 'f1');
+    expect(data.timeOff).toEqual([]);
+  });
+
+  it('recusa período invertido ou sobreposto', () => {
+    const base = createInitialData();
+    expect(
+      isAppData({
+        ...base,
+        timeOff: [{ ...period, start: '2027-01-06' }],
+      }),
+    ).toBe(false);
+    expect(
+      isAppData({
+        ...base,
+        timeOff: [
+          period,
+          { ...period, id: 'f2', start: '2027-01-01', end: '2027-01-02' },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isAppData({
+        ...base,
+        timeOff: [
+          period,
+          { ...period, id: 'f2', start: '2027-01-06', end: '2027-01-06' },
+        ],
+      }),
+    ).toBe(true);
+  });
+});
+
+describe('lições do aluno', () => {
+  it('mostra só as lições escolhidas e acrescenta ao marcar no relatório', () => {
+    let data = saveStudent(createInitialData(), makeStudent());
+    data = addCurriculumLessons(data, 'Book 1', ['Unit 1', 'Unit 2']);
+    data = addCurriculumLessons(data, 'Book 2', ['Unit 1']);
+    const groups = groupByMaterial(data.curriculum);
+    const [unit1, unit2] = groups[0]!.lessons;
+    const book2 = groups[1]!.lessons[0]!;
+    expect(lessonsForStudent(groups, data.students[0]!)).toEqual([]);
+
+    data = setStudentLessons(data, 'aluno-1', [unit2!.id, unit2!.id]);
+    expect(data.students[0]!.lessonIds).toEqual([unit2!.id]);
+    expect(lessonsForStudent(groups, data.students[0]!)).toEqual([
+      { material: 'Book 1', lessons: [unit2] },
+    ]);
+
+    // Lição já marcada num relatório continua visível ao editar.
+    expect(
+      lessonsForStudent(groups, data.students[0]!, [book2.id]).map((group) =>
+        group.lessons.map((lesson) => lesson.title),
+      ),
+    ).toEqual([['Unit 2'], ['Unit 1']]);
+
+    data = saveReport(data, makeReport({ curriculumIds: [unit1!.id] }));
+    expect(data.students[0]!.lessonIds).toEqual([unit2!.id, unit1!.id]);
+    expect(isAppData(data)).toBe(true);
+
+    // Excluir a lição do catálogo tira do aluno.
+    data = deleteCurriculumLesson(data, unit2!.id);
+    expect(data.students[0]!.lessonIds).toEqual([unit1!.id]);
+    expect(isAppData(data)).toBe(true);
+  });
+
+  it('recusa lições repetidas ou fora do catálogo', () => {
+    let base = createInitialData();
+    base = addCurriculumLessons(base, 'Book 1', ['Unit 1']);
+    const id = base.curriculum[0]!.id;
+    expect(
+      isAppData({ ...base, students: [makeStudent({ lessonIds: [id] })] }),
+    ).toBe(true);
+    expect(
+      isAppData({ ...base, students: [makeStudent({ lessonIds: [id, id] })] }),
+    ).toBe(false);
+    expect(
+      isAppData({
+        ...base,
+        students: [makeStudent({ lessonIds: ['nao-existe'] })],
+      }),
+    ).toBe(false);
   });
 });
 
@@ -203,6 +711,156 @@ describe('lições', () => {
 });
 
 describe('estado', () => {
+  it('migra dados de versões anteriores para a atual', () => {
+    // Registro como a versão 1 (1.0.x) gravava: sem férias nem renovação.
+    const studentV1: Record<string, unknown> = { ...makeStudent() };
+    delete studentV1.renewal;
+    delete studentV1.hasContract;
+    delete studentV1.lessonIds;
+    const v1 = {
+      students: [studentV1],
+      reports: [],
+      curriculum: [],
+      payments: [],
+      lastBackupAt: null,
+    };
+    expect(isAppData(v1)).toBe(false);
+    const fromV1 = migrateAppData(1, v1);
+    expect(isAppData(fromV1)).toBe(true);
+    expect(fromV1).toMatchObject({
+      vacations: [],
+      students: [{ id: 'aluno-1', renewal: null, hasContract: true }],
+    });
+
+    const v2 = { ...v1, vacations: [] };
+    expect(isAppData(migrateAppData(2, v2))).toBe(true);
+    const v3 = { ...v2, students: [{ ...studentV1, renewal: null }] };
+    expect(migrateAppData(3, v3)).toMatchObject({
+      students: [{ hasContract: true }],
+    });
+    const v4 = {
+      ...v2,
+      students: [{ ...studentV1, renewal: null, hasContract: true }],
+    };
+    expect(migrateAppData(4, v4)).toMatchObject({
+      schools: [],
+      schoolPayments: [],
+    });
+    expect(isAppData(migrateAppData(4, v4))).toBe(true);
+
+    // Versão 5: materiais começam com os das lições já feitas pelo aluno.
+    const lesson = { id: 'l1', material: 'Book 2', title: 'Unit 1', order: 1 };
+    const other = { id: 'l2', material: 'Book 3', title: 'Unit 1', order: 1 };
+    const v5 = {
+      ...v4,
+      schools: [],
+      schoolPayments: [],
+      curriculum: [lesson, other],
+      reports: [
+        makeReport({ id: 'r1', curriculumIds: ['l1'] }),
+        makeReport({ id: 'r2', type: 'cancelled', curriculumIds: ['l2'] }),
+      ],
+    };
+    const fromV5 = migrateAppData(5, v5);
+    expect(isAppData(fromV5)).toBe(true);
+    expect(fromV5).toMatchObject({ students: [{ lessonIds: ['l1'] }] });
+    expect(
+      (fromV5 as { students: Record<string, unknown>[] }).students[0],
+    ).not.toHaveProperty('materials');
+
+    // Versão 6: materiais marcados viram todas as lições deles.
+    const v6 = {
+      ...v5,
+      students: [
+        {
+          ...studentV1,
+          renewal: null,
+          hasContract: true,
+          materials: ['Book 3'],
+        },
+      ],
+    };
+    expect(migrateAppData(6, v6)).toMatchObject({
+      students: [{ lessonIds: ['l2'] }],
+    });
+    expect(isAppData(migrateAppData(6, v6))).toBe(true);
+
+    // Versão 7: escolas ganham contato, valor combinado e situação.
+    const v7 = {
+      ...(fromV5 as object),
+      schools: [{ id: 'e1', name: 'Escola Exemplo', needsInvoice: true }],
+      schoolPayments: [
+        {
+          id: 'p1',
+          schoolId: 'e1',
+          month: '2026-11',
+          amountCents: 1,
+          receivedOn: '2026-11-10',
+          description: '',
+          invoiceIssued: false,
+        },
+        {
+          id: 'p2',
+          schoolId: 'e1',
+          month: '2026-09',
+          amountCents: 1,
+          receivedOn: '2026-09-10',
+          description: '',
+          invoiceIssued: false,
+        },
+      ],
+    };
+    const fromV7 = migrateAppData(7, v7);
+    expect(isAppData(fromV7)).toBe(true);
+    expect(fromV7).toMatchObject({
+      schools: [
+        {
+          id: 'e1',
+          contactName: '',
+          startDate: '2026-09-01',
+          monthlyFeeCents: 0,
+          paymentDay: 10,
+          status: 'active',
+        },
+      ],
+    });
+
+    // Versão 8: férias da professora começam vazias.
+    const v8 = { ...(fromV7 as Record<string, unknown>) };
+    delete v8.timeOff;
+    expect(isAppData(v8)).toBe(false);
+    expect(migrateAppData(8, v8)).toMatchObject({ timeOff: [] });
+    expect(isAppData(migrateAppData(8, v8))).toBe(true);
+
+    expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
+    expect(migrateAppData(0, v1)).toBeUndefined();
+    expect(migrateAppData(1, 'texto')).toBeUndefined();
+  });
+
+  it('recusa férias em mês pago, duplicadas ou de aluno inexistente', () => {
+    let base = saveStudent(createInitialData(), makeStudent());
+    base = recordPayment(base, {
+      studentId: 'aluno-1',
+      month: '2026-12',
+      amountCents: 1,
+      paidOn: today,
+    });
+    const vacation = { id: 'f1', studentId: 'aluno-1', month: '2026-11' };
+    expect(isAppData({ ...base, vacations: [vacation] })).toBe(true);
+    expect(
+      isAppData({ ...base, vacations: [{ ...vacation, month: '2026-12' }] }),
+    ).toBe(false);
+    expect(
+      isAppData({ ...base, vacations: [vacation, { ...vacation, id: 'f2' }] }),
+    ).toBe(false);
+    expect(
+      isAppData({
+        ...base,
+        vacations: [{ ...vacation, studentId: 'nao-existe' }],
+      }),
+    ).toBe(false);
+  });
+
   it('excluir aluno remove relatórios e pagamentos dele', () => {
     let data = saveStudent(createInitialData(), makeStudent());
     data = saveStudent(data, makeStudent({ id: 'outro', name: 'Outro Aluno' }));
@@ -213,8 +871,10 @@ describe('estado', () => {
       amountCents: 1,
       paidOn: today,
     });
+    data = setVacation(data, 'aluno-1', '2026-11', true);
     data = deleteStudent(data, 'aluno-1');
     expect(data.students.map((student) => student.id)).toEqual(['outro']);
+    expect(data.vacations).toEqual([]);
     expect(data.reports).toEqual([]);
     expect(data.payments).toEqual([]);
     expect(isAppData(data)).toBe(true);

@@ -8,6 +8,8 @@ export function contractBadge(state: ContractState): {
   label: string;
 } {
   switch (state.kind) {
+    case 'none':
+      return { tone: 'neutral', label: 'Sem contrato' };
     case 'upcoming':
       return { tone: 'primary', label: 'Contrato ainda não começou' };
     case 'active':

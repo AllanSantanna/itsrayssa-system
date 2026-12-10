@@ -2,7 +2,14 @@ import { Icon } from '../shared/components/Icon';
 import { ThemeToggle } from '../shared/theme/ThemeToggle';
 import { AppLink } from './AppLink';
 import { useNavigation } from './navigation';
-import { APP_NAME, SECTIONS, sectionOf } from './routes';
+import { APP_NAME, SECTIONS, sectionOf, type SectionId } from './routes';
+
+/** Contador de pendências ao lado de uma seção, com o texto para leitores. */
+export interface NavAlert {
+  count: number;
+  /** Ex.: "3 notas fiscais a emitir". */
+  label: string;
+}
 
 function Brand() {
   return (
@@ -36,7 +43,11 @@ export function TopBar() {
  * Navegação principal: barra inferior até 1023 px e lateral a partir de
  * 1024 px (com marca e botão de tema). As duas usam os mesmos links.
  */
-export function Navigation() {
+export function Navigation({
+  alerts = {},
+}: {
+  alerts?: Partial<Record<SectionId, NavAlert>>;
+}) {
   const { route } = useNavigation();
   const current = sectionOf(route);
   const links = (compact: boolean) => (
@@ -53,8 +64,16 @@ export function Navigation() {
           >
             <span className="nav-icon">
               <Icon name={section.icon} />
+              {(alerts[section.id]?.count ?? 0) > 0 && (
+                <span className="nav-count" aria-hidden="true">
+                  {alerts[section.id]?.count}
+                </span>
+              )}
             </span>
             {compact ? section.short : section.label}
+            {(alerts[section.id]?.count ?? 0) > 0 && (
+              <span className="sr-only">: {alerts[section.id]?.label}</span>
+            )}
           </AppLink>
         </li>
       ))}

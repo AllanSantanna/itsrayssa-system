@@ -1,5 +1,6 @@
 /** Dados fictícios para testes. Nunca use dados de alunos reais. */
 import type { LessonReport } from '../modules/lessons/model';
+import type { School } from '../modules/schools/model';
 import type { Student } from '../modules/students/model';
 
 export function makeStudent(overrides: Partial<Student> = {}): Student {
@@ -16,7 +17,10 @@ export function makeStudent(overrides: Partial<Student> = {}): Student {
     needsInvoice: false,
     notebookUrl: 'https://caderno.exemplo.test/aluna',
     notes: '',
+    hasContract: true,
+    lessonIds: [],
     status: 'active',
+    renewal: null,
     createdAt: '2026-09-01T12:00:00.000Z',
     ...overrides,
   };
@@ -39,6 +43,26 @@ export function makeReport(
     notes: '',
     curriculumIds: [],
     createdAt: '2026-12-01T15:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function makeSchool(overrides: Partial<School> = {}): School {
+  return {
+    id: 'escola-1',
+    name: 'Escola Exemplo',
+    contactName: 'Contato Exemplo',
+    phone: '(11) 93000-0000',
+    email: 'financeiro@escola.exemplo.test',
+    cnpj: '',
+    address: '',
+    startDate: '2026-10-01',
+    monthlyFeeCents: 120000,
+    paymentDay: 5,
+    needsInvoice: true,
+    notes: '',
+    status: 'active',
+    createdAt: '2026-10-01T12:00:00.000Z',
     ...overrides,
   };
 }

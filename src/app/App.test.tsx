@@ -10,6 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBackupFile } from '../modules/settings/backupFile';
 import { createIndexedDbRepository } from '../shared/storage/indexedDbRepository';
 import type { StateRepository } from '../shared/storage/stateRepository';
+import {
+  addDays,
+  addMonths,
+  monthOf,
+  todayIso,
+} from '../shared/dates/civilDate';
 import { formatCents } from '../shared/money/money';
 import { makeStudent } from '../test/fixtures';
 import { App } from './App';
@@ -198,6 +204,14 @@ describe('fluxo da professora', () => {
     fireEvent.change(screen.getByLabelText('O que vimos'), {
       target: { value: 'Greetings and introductions' },
     });
+    // Aluno novo ainda não tem material: as lições ficam ocultas até a
+    // professora mostrar os materiais.
+    expect(
+      screen.queryByRole('checkbox', { name: /Unit 1/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Mostrar todas as lições/ }),
+    );
     fireEvent.click(screen.getByRole('checkbox', { name: /Unit 1/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Muito bom' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Pouco' }));
@@ -217,7 +231,8 @@ describe('fluxo da professora', () => {
     const tabs = () =>
       screen.getByRole('navigation', { name: 'Seções do aluno' });
     fireEvent.click(within(tabs()).getByRole('link', { name: 'Lições' }));
-    expect(screen.getByText('1 de 2 lições')).toBeInTheDocument();
+    // Só a lição marcada no relatório passou a ser do aluno.
+    expect(screen.getByText('1 de 1 lição')).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: 'Progresso em Book 1' }),
     ).toHaveAttribute('aria-valuenow', '1');
@@ -327,6 +342,562 @@ describe('fluxo da professora', () => {
       topics: '',
       performance: null,
       notes: 'Aluno doente; repor na sexta.',
+    });
+  });
+});
+
+describe('financeiro', () => {
+  const month = monthOf(todayIso());
+  const students = [
+    makeStudent({
+      id: 'ana',
+      name: 'Ana Exemplo',
+      contractStart: `${month}-01`,
+      needsInvoice: true,
+    }),
+    makeStudent({
+      id: 'bea',
+      name: 'Bea Exemplo',
+      contractStart: `${month}-01`,
+    }),
+  ];
+  const payments = [
+    {
+      id: 'p1',
+      studentId: 'ana',
+      month,
+      amountCents: 40000,
+      paidOn: `${month}-01`,
+      invoiceIssued: false,
+    },
+  ];
+
+  it('filtra, busca e ordena as mensalidades do mês', async () => {
+    await renderApp(await seeded({ students, payments }), '/financeiro');
+    const region = screen.getByRole('region', { name: /^Mensalidades de/ });
+    const names = () =>
+      within(region)
+        .queryAllByRole('link')
+        .map((link) => link.textContent);
+    expect(names()).toEqual(['Ana Exemplo', 'Bea Exemplo']);
+
+    fireEvent.click(within(region).getByRole('radio', { name: 'Pagas (1)' }));
+    expect(names()).toEqual(['Ana Exemplo']);
+    fireEvent.click(
+      within(region).getByRole('radio', { name: 'A receber (1)' }),
+    );
+    expect(names()).toEqual(['Bea Exemplo']);
+    fireEvent.click(
+      within(region).getByRole('radio', { name: 'NF pendente (1)' }),
+    );
+    expect(names()).toEqual(['Ana Exemplo']);
+
+    fireEvent.click(within(region).getByRole('radio', { name: 'Todas (2)' }));
+    fireEvent.change(
+      within(region).getByRole('searchbox', {
+        name: 'Buscar aluno nas mensalidades',
+      }),
+      { target: { value: 'bea' } },
+    );
+    expect(names()).toEqual(['Bea Exemplo']);
+    fireEvent.change(
+      within(region).getByRole('searchbox', {
+        name: 'Buscar aluno nas mensalidades',
+      }),
+      { target: { value: 'ninguém' } },
+    );
+    expect(
+      within(region).getByText('Nenhuma mensalidade encontrada'),
+    ).toBeInTheDocument();
+  });
+
+  it('mostra os vencimentos no calendário e lista os do dia escolhido', async () => {
+    await renderApp(await seeded({ students, payments }), '/financeiro');
+    const region = screen.getByRole('region', { name: /^Mensalidades de/ });
+    fireEvent.click(within(region).getByRole('radio', { name: 'Calendário' }));
+    const calendar = within(region).getByRole('table', {
+      name: 'Calendário de pagamentos',
+    });
+    const day = within(calendar).getByRole('button', {
+      name: /^10 de .*: 2 vencimentos/,
+    });
+    expect(
+      within(region).queryByRole('link', { name: 'Ana Exemplo' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(day);
+    expect(day).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(region).getByRole('heading', { name: /^Dia 10 de/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(region)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Ana Exemplo', 'Bea Exemplo']);
+    fireEvent.click(within(region).getByRole('button', { name: 'Fechar dia' }));
+    expect(day).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('marca, edita e exclui férias da professora no calendário', async () => {
+    const repository = await seeded({ students, payments });
+    await renderApp(repository, '/financeiro');
+    const region = screen.getByRole('region', { name: /^Mensalidades de/ });
+    fireEvent.click(within(region).getByRole('radio', { name: 'Calendário' }));
+    const calendar = within(region).getByRole('table', {
+      name: 'Calendário de pagamentos',
+    });
+    // Dia sem vencimento também pode ser escolhido.
+    fireEvent.click(
+      within(calendar).getByRole('button', {
+        name: /^20 de .*: sem vencimentos$/,
+      }),
+    );
+    expect(
+      within(region).getByText('Nenhum vencimento neste dia.'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(region).getByRole('button', {
+        name: 'Marcar férias a partir deste dia',
+      }),
+    );
+    let dialog = await screen.findByRole('dialog', {
+      name: 'Marcar férias',
+      hidden: true,
+    });
+    expect(within(dialog).getByLabelText('Primeiro dia')).toHaveValue(
+      `20/${month.slice(5)}/${month.slice(0, 4)}`,
+    );
+    const last = within(dialog).getByLabelText('Último dia');
+    fireEvent.change(last, {
+      target: { value: `18${month.slice(5)}${month.slice(0, 4)}` },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await within(dialog).findByText(/^O último dia precisa ser/),
+    ).toBeInTheDocument();
+    fireEvent.change(last, {
+      target: { value: `22${month.slice(5)}${month.slice(0, 4)}` },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^Descrição/), {
+      target: { value: 'Viagem' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await within(region).findByText(/^Férias de 20\/.* a 22\/.* marcadas/),
+    ).toBeInTheDocument();
+    for (const day of ['20', '21', '22'])
+      expect(
+        within(calendar).getByRole('button', {
+          name: new RegExp(`^${day} de .*férias da professora$`),
+        }),
+      ).toBeInTheDocument();
+    expect(
+      within(calendar).getByRole('button', {
+        name: /^23 de .*: sem vencimentos$/,
+      }),
+    ).toBeInTheDocument();
+    let stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.timeOff).toMatchObject([
+      { start: `${month}-20`, end: `${month}-22`, description: 'Viagem' },
+    ]);
+    // Só marca o calendário: as mensalidades não mudam.
+    expect(stored.data.vacations).toEqual([]);
+
+    fireEvent.click(
+      within(region).getAllByRole('button', {
+        name: /^Editar férias de 20\//,
+      })[0]!,
+    );
+    dialog = await screen.findByRole('dialog', {
+      name: 'Editar férias',
+      hidden: true,
+    });
+    fireEvent.change(within(dialog).getByLabelText('Último dia'), {
+      target: { value: `25${month.slice(5)}${month.slice(0, 4)}` },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await within(region).findByText(/^Férias de 20\/.* a 25\/.* atualizadas/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(region).getAllByRole('button', {
+        name: /^Excluir férias de 20\//,
+      })[0]!,
+    );
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Excluir estas férias?',
+      hidden: true,
+    });
+    fireEvent.click(
+      within(confirm).getByRole('button', {
+        name: 'Excluir férias',
+        hidden: true,
+      }),
+    );
+    expect(
+      await within(region).findByText(/^Férias de .* excluídas\.$/),
+    ).toBeInTheDocument();
+    stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.timeOff).toEqual([]);
+  });
+
+  it('marca um mês como férias e desfaz', async () => {
+    const repository = await seeded({ students, payments });
+    await renderApp(repository, '/financeiro');
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Registrar pagamento: Bea/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { hidden: true });
+    fireEvent.click(
+      within(dialog).getByRole('radio', {
+        name: 'Férias (não paga)',
+        hidden: true,
+      }),
+    );
+    expect(
+      within(dialog).queryByLabelText('Valor recebido', { selector: 'input' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await screen.findByText(/^Férias de Bea Exemplo/),
+    ).toBeInTheDocument();
+    const region = screen.getByRole('region', { name: /^Mensalidades de/ });
+    expect(within(region).getByText('Férias')).toBeInTheDocument();
+    expect(
+      within(region).getByRole('radio', { name: 'A receber (0)' }),
+    ).toBeInTheDocument();
+    let stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.vacations).toMatchObject([{ studentId: 'bea', month }]);
+
+    fireEvent.click(
+      within(region).getByRole('button', { name: /^Desfazer férias: Bea/ }),
+    );
+    expect(
+      await screen.findByText(/^Férias de Bea Exemplo .* desfeitas/),
+    ).toBeInTheDocument();
+    stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.vacations).toEqual([]);
+  });
+
+  it('mostra o gráfico de ganhos com tabela', async () => {
+    await renderApp(await seeded({ students, payments }), '/financeiro');
+    const chart = screen.getByRole('region', { name: 'Quanto você ganhou' });
+    expect(
+      within(chart).getByRole('button', {
+        name: /: R\$\s400,00 \(alunos R\$\s400,00, escolas R\$\s0,00\)$/,
+      }),
+    ).toBeInTheDocument();
+    const table = within(chart).getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(13);
+    expect(within(table).getAllByText(/^R\$\s400,00$/)).toHaveLength(2);
+  });
+
+  it('mostra as notas fiscais a emitir no menu e no Financeiro', async () => {
+    await renderApp(await seeded({ students, payments }), '/financeiro');
+    expect(
+      within(mainNav()).getByRole('link', {
+        name: 'Financeiro: 1 nota fiscal a emitir',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^1 nota fiscal a emitir/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver notas' }));
+    const invoices = screen.getByRole('region', {
+      name: 'Notas fiscais a emitir',
+    });
+    expect(invoices).toHaveFocus();
+    fireEvent.click(
+      within(invoices).getByRole('checkbox', { name: /NF emitida/ }),
+    );
+    await waitFor(() =>
+      expect(
+        within(mainNav()).getByRole('link', { name: 'Financeiro' }),
+      ).toBeInTheDocument(),
+    );
+  });
+});
+
+describe('escolas de inglês', () => {
+  it('cadastra escola na aba Escolas, registra recebimento com NF e exclui', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/');
+    fireEvent.click(within(mainNav()).getByRole('link', { name: 'Escolas' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Escolas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma escola cadastrada')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Nova escola' }));
+    await screen.findByRole('heading', { level: 1, name: 'Nova escola' });
+
+    fireEvent.change(screen.getByLabelText('Nome da escola'), {
+      target: { value: 'Escola Exemplo' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Contato responsável/), {
+      target: { value: 'Contato Exemplo' },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/^Valor combinado por mês/, { selector: 'input' }),
+      { target: { value: '120000' } },
+    );
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /Precisa de nota fiscal/ }),
+    );
+    const cnpj = screen.getByLabelText(/^CNPJ/);
+    fireEvent.change(cnpj, { target: { value: '11222333000182' } });
+    expect(cnpj).toHaveValue('11.222.333/0001-82');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar escola' }));
+    expect(await screen.findByText(/^Confira o CNPJ/)).toBeInTheDocument();
+    fireEvent.change(cnpj, { target: { value: '11222333000181' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar escola' }));
+
+    expect(await screen.findByText('Escola cadastrada.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Escola Exemplo' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('11.222.333/0001-81')).toBeInTheDocument();
+    const months = screen.getByRole('region', { name: 'Pagamentos por mês' });
+    expect(within(months).getAllByRole('listitem')).toHaveLength(1);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Registrar recebimento' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Registrar recebimento',
+      hidden: true,
+    });
+    expect(within(dialog).getByLabelText('Escola')).not.toHaveValue('');
+    // O valor combinado já vem preenchido.
+    expect(
+      within(dialog).getByLabelText('Valor recebido', { selector: 'input' }),
+    ).toHaveValue(formatCents(120000));
+    fireEvent.change(within(dialog).getByLabelText(/^Descrição/), {
+      target: { value: 'Aulas do mês' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
+    );
+    expect(
+      await screen.findByText(
+        /^Recebimento de Escola Exemplo .* registrado\.$/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(months).getByText('Recebido', { selector: '.badge *, .badge' }),
+    ).toBeInTheDocument();
+    expect(
+      within(mainNav()).getByRole('link', {
+        name: 'Financeiro: 1 nota fiscal a emitir',
+      }),
+    ).toBeInTheDocument();
+
+    let stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.schools).toMatchObject([
+      {
+        name: 'Escola Exemplo',
+        contactName: 'Contato Exemplo',
+        cnpj: '11.222.333/0001-81',
+        monthlyFeeCents: 120000,
+        paymentDay: 10,
+        needsInvoice: true,
+        status: 'active',
+      },
+    ]);
+    expect(stored.data.schoolPayments).toMatchObject([
+      {
+        amountCents: 120000,
+        description: 'Aulas do mês',
+        invoiceIssued: false,
+      },
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    await screen.findByRole('heading', { level: 1, name: 'Editar escola' });
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir escola' }));
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Excluir Escola Exemplo?',
+      hidden: true,
+    });
+    expect(
+      within(confirm).getByText(/^O cadastro e 1 recebimento registrado/),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(confirm).getByRole('button', {
+        name: 'Excluir escola',
+        hidden: true,
+      }),
+    );
+    expect(
+      await screen.findByText('Escola Exemplo foi excluída.'),
+    ).toBeInTheDocument();
+    stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.schools).toEqual([]);
+    expect(stored.data.schoolPayments).toEqual([]);
+  });
+});
+
+describe('lições do aluno', () => {
+  it('escolhe na ficha quais lições aparecem para o aluno', async () => {
+    const curriculum = [
+      { id: 'l1', material: 'Book 1', title: 'Unit 1', order: 1 },
+      { id: 'l2', material: 'Book 1', title: 'Unit 2', order: 2 },
+      { id: 'l3', material: 'Book 2', title: 'Unit A', order: 1 },
+    ];
+    const repository = await seeded({ students: [makeStudent()], curriculum });
+    await renderApp(repository, '/alunos/aluno-1/licoes');
+    expect(screen.getByText(/^Nenhuma lição escolhida/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Unit 2' }));
+    expect(
+      await screen.findByRole('progressbar', { name: 'Progresso em Book 1' }),
+    ).toHaveAttribute('aria-valuemax', '1');
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Marcar todas as lições de Book 2',
+      }),
+    );
+    expect(
+      await screen.findByRole('progressbar', { name: 'Progresso em Book 2' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
+    await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
+    expect(
+      screen.getByRole('checkbox', { name: /Unit 2/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: /Unit A/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: /Unit 1/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Mostrar todas as lições (1 oculta)',
+      }),
+    );
+    expect(
+      screen.getByRole('checkbox', { name: /Unit 1/ }),
+    ).toBeInTheDocument();
+
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]!.lessonIds).toEqual(['l2', 'l3']);
+  });
+});
+
+describe('aluno sem contrato', () => {
+  it('cadastra sem contrato, registra aula e não gera mensalidade', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/alunos/novo');
+    fireEvent.change(screen.getByLabelText('Nome do aluno'), {
+      target: { value: 'Aluno Avulso' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Sem contrato' }));
+    expect(
+      screen.queryByLabelText('Valor da mensalidade'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Aluno Avulso' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Sem contrato').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
+    await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
+    fireEvent.change(screen.getByLabelText('O que vimos'), {
+      target: { value: 'Small talk' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Salvar/ }));
+    await screen.findByRole('heading', { level: 1, name: 'Aluno Avulso' });
+
+    fireEvent.click(
+      within(mainNav()).getByRole('link', { name: 'Financeiro' }),
+    );
+    expect(
+      screen.getByText('Nenhuma mensalidade neste mês'),
+    ).toBeInTheDocument();
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]).toMatchObject({ hasContract: false });
+    expect(stored.data.reports).toHaveLength(1);
+  });
+});
+
+describe('renovação de contrato', () => {
+  it('pergunta no Início, guarda a resposta e lança a renovação', async () => {
+    // Contrato de 6 meses que termina daqui a 10 dias.
+    const ending = makeStudent({
+      contractStart: addDays(addMonths(todayIso(), -6), 11),
+      contractMonths: 6,
+    });
+    const repository = await seeded({ students: [ending] });
+    await renderApp(repository);
+    const card = screen.getByRole('region', { name: 'Contratos para renovar' });
+    expect(within(card).getByText('Vai renovar?')).toBeInTheDocument();
+
+    fireEvent.click(
+      within(card).getByRole('button', {
+        name: 'Não vai renovar: Aluna Exemplo',
+      }),
+    );
+    expect(
+      await within(card).findByText(/^Aluna Exemplo não vai renovar/),
+    ).toBeInTheDocument();
+    expect(within(card).getByText('Não vai renovar')).toBeInTheDocument();
+
+    fireEvent.click(
+      within(card).getByRole('button', {
+        name: 'Mudar resposta sobre a renovação: Aluna Exemplo',
+      }),
+    );
+    fireEvent.click(
+      await within(card).findByRole('button', {
+        name: 'Vai renovar: Aluna Exemplo',
+      }),
+    );
+    fireEvent.click(
+      await within(card).findByRole('button', {
+        name: 'Lançar renovação: Aluna Exemplo',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Lançar renovação',
+      hidden: true,
+    });
+    expect(
+      within(dialog).getByText(/^O contrato passa a terminar em/),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Renovar', hidden: true }),
+    );
+    expect(
+      await within(card).findByText(
+        /^Contrato de Aluna Exemplo renovado por 6 meses/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText(
+        'Nenhum contrato terminando nos próximos 30 dias.',
+      ),
+    ).toBeInTheDocument();
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]).toMatchObject({
+      contractMonths: 12,
+      renewal: null,
     });
   });
 });

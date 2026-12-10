@@ -46,7 +46,9 @@ export function StudentPage({
           </AppLink>
         ))}
       </nav>
-      {tab === 'resumo' && <StudentSummary data={data} student={student} />}
+      {tab === 'resumo' && (
+        <StudentSummary data={data} commit={commit} student={student} />
+      )}
       {tab === 'aulas' && (
         <ReportList
           data={data}
@@ -54,7 +56,9 @@ export function StudentPage({
           heading="Relatórios de aula"
         />
       )}
-      {tab === 'licoes' && <StudentLessons data={data} student={student} />}
+      {tab === 'licoes' && (
+        <StudentLessons data={data} commit={commit} student={student} />
+      )}
       {tab === 'financeiro' && (
         <StudentBilling data={data} commit={commit} student={student} />
       )}

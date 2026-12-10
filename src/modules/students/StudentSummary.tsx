@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import type { AppData } from '../../app/appState';
-import { chargesOfStudent } from '../billing/model';
+import type { Commit } from '../../app/useAppState';
+import { chargesOfStudent, isOpen } from '../billing/model';
 import { lessonsDone } from '../curriculum/model';
 import { isTaught, reportsOf } from '../lessons/model';
 import { ButtonLink } from '../../shared/components/ButtonLink';
+import { Notice } from '../../shared/components/Notice';
 import { StatCard } from '../../shared/components/StatCard';
 import {
   formatDate,
@@ -12,23 +15,29 @@ import {
 } from '../../shared/dates/civilDate';
 import { formatCents } from '../../shared/money/money';
 import { formatPhone } from '../../shared/phone/phone';
-import { contractEnd, whatsappUrl, type Student } from './model';
+import { contractEnd, contractState, whatsappUrl, type Student } from './model';
 import { monthsLabel } from './presentation';
+import { RenewalActions } from './RenewalActions';
 
 /** Aba Resumo: indicadores, contato, contrato e observações. */
 export function StudentSummary({
   data,
+  commit,
   student,
 }: {
   data: AppData;
+  commit: Commit;
   student: Student;
 }) {
+  const [renewalMessage, setRenewalMessage] = useState<string | null>(null);
   const today = todayIso();
+  const contract = contractState(student, today);
+  const askRenewal =
+    student.status === 'active' &&
+    (contract.kind === 'ending' || contract.kind === 'ended');
   const reports = reportsOf(data.reports, student.id);
   const taught = reports.filter(isTaught);
-  const open = chargesOfStudent(student, data.payments, today).filter(
-    (charge) => charge.status !== 'paid',
-  );
+  const open = chargesOfStudent(student, data, today).filter(isOpen);
   const whatsapp = whatsappUrl(student.phone);
   const birthday = student.birthday
     ? nextBirthday(student.birthday, today)
@@ -129,28 +138,51 @@ export function StudentSummary({
         </section>
         <section className="card" aria-labelledby="summary-contract">
           <h2 id="summary-contract">Contrato e pagamento</h2>
-          <dl className="details">
-            <div>
-              <dt>Período</dt>
-              <dd>
-                {formatDate(student.contractStart)} a{' '}
-                {formatDate(contractEnd(student))} (
-                {monthsLabel(student.contractMonths)})
-              </dd>
+          {student.hasContract ? (
+            <dl className="details">
+              <div>
+                <dt>Período</dt>
+                <dd>
+                  {formatDate(student.contractStart)} a{' '}
+                  {formatDate(contractEnd(student))} (
+                  {monthsLabel(student.contractMonths)})
+                </dd>
+              </div>
+              <div>
+                <dt>Mensalidade</dt>
+                <dd>{formatCents(student.monthlyFeeCents)}</dd>
+              </div>
+              <div>
+                <dt>Vencimento</dt>
+                <dd>Todo dia {student.paymentDay}</dd>
+              </div>
+              <div>
+                <dt>Nota fiscal</dt>
+                <dd>
+                  {student.needsInvoice ? 'Precisa de NF' : 'Não precisa'}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="text-muted">
+              Aluno sem contrato: não gera mensalidades. Para cobrar todo mês,
+              edite o aluno e escolha “Com contrato”.
+            </p>
+          )}
+          {renewalMessage && (
+            <Notice tone="success" live>
+              {renewalMessage}
+            </Notice>
+          )}
+          {askRenewal && (
+            <div className="card__actions">
+              <RenewalActions
+                student={student}
+                commit={commit}
+                onDone={setRenewalMessage}
+              />
             </div>
-            <div>
-              <dt>Mensalidade</dt>
-              <dd>{formatCents(student.monthlyFeeCents)}</dd>
-            </div>
-            <div>
-              <dt>Vencimento</dt>
-              <dd>Todo dia {student.paymentDay}</dd>
-            </div>
-            <div>
-              <dt>Nota fiscal</dt>
-              <dd>{student.needsInvoice ? 'Precisa de NF' : 'Não precisa'}</dd>
-            </div>
-          </dl>
+          )}
         </section>
         <section className="card" aria-labelledby="summary-notebook">
           <h2 id="summary-notebook">Caderno online</h2>

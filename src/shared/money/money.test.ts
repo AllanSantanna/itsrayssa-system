@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   centsFromTyping,
+  formatCentsCompact,
   centsToDecimal,
   decimalToCents,
   formatCents,
@@ -29,5 +30,14 @@ describe('dinheiro em centavos', () => {
 
   it('formata em reais', () => {
     expect(formatCents(15050)).toMatch(/^R\$\s150,50$/);
+  });
+});
+
+describe('valor curto para gráficos', () => {
+  it('abrevia milhares sem casas decimais desnecessárias', () => {
+    expect(formatCentsCompact(0)).toBe('R$ 0');
+    expect(formatCentsCompact(25000)).toBe('R$ 250');
+    expect(formatCentsCompact(150000)).toBe('R$ 1,5 mil');
+    expect(formatCentsCompact(1200000)).toBe('R$ 12 mil');
   });
 });
