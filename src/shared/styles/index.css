@@ -1853,34 +1853,134 @@ textarea.control {
     translate: 0 -8px;
   }
 }
-.kiwi__badge {
-  top: 0;
-  right: 0;
+/* Olhos abertos (há pendências): piscam de vez em quando. */
+.kiwi-art__pupil {
+  fill: var(--color-kiwi-eye);
 }
+.kiwi-art__shine {
+  fill: var(--color-kiwi-eye-shine);
+}
+.kiwi-art__eye-open {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kiwi-blink 4s ease-in-out infinite;
+}
+@keyframes kiwi-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+/* Balão de HQ com exclamação sobre a cabeça; a ponta aponta para ela. Vira
+ * junto com o Kiwi (a exclamação é simétrica) e balança de vez em quando. */
+.kiwi-alert {
+  position: absolute;
+  bottom: 108%;
+  left: 60%;
+  width: 34%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  animation: kiwi-alert 2.6s ease-in-out infinite;
+}
+.kiwi[data-facing='left'] .kiwi-alert {
+  left: auto;
+  right: 60%;
+  scale: -1 1;
+}
+/* Na barra superior não cabe acima da cabeça: fica atrás do Kiwi, à esquerda,
+ * com a ponta virada para ele. */
+.kiwi-mascot--compact .kiwi[data-facing] .kiwi-alert {
+  top: 0;
+  bottom: auto;
+  left: auto;
+  right: 82%;
+  width: 40%;
+  scale: -1 1;
+}
+.kiwi-alert__balloon {
+  fill: var(--color-surface);
+  stroke: var(--color-foreground);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.kiwi-alert__mark {
+  fill: none;
+  stroke: var(--color-error);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.kiwi-alert__dot {
+  fill: var(--color-error);
+}
+@keyframes kiwi-alert {
+  0%,
+  70%,
+  100% {
+    rotate: 0deg;
+  }
+  78% {
+    rotate: -10deg;
+  }
+  86% {
+    rotate: 8deg;
+  }
+  93% {
+    rotate: -4deg;
+  }
+}
+/* Balão de fala de HQ: sai da cabeça do Kiwi, com contorno e ponta. */
 .kiwi-bubble {
   position: absolute;
   z-index: 40;
-  bottom: calc(100% + var(--space-2));
+  bottom: calc(100% + 14px);
   left: 0;
   right: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border: 2px solid var(--color-foreground);
+  border-radius: 24px;
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
   font-size: var(--text-sm);
 }
+/* A ponta cobre o trecho do contorno onde encosta (fica "aberta" para o
+ * balão) e aponta para a cabeça; a posição na lateral vem do componente. */
+.kiwi-bubble__tail {
+  position: absolute;
+  top: calc(100% - 1px);
+  width: 24px;
+  height: 18px;
+  overflow: visible;
+}
+.kiwi-bubble__tail path {
+  fill: var(--color-surface);
+  stroke: var(--color-foreground);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
 /* Na barra superior, o balão abre para baixo, alinhado à borda da tela (a
  * barra é o bloco de referência). */
 .kiwi-mascot--compact .kiwi-bubble {
-  top: calc(100% + var(--space-2));
+  top: calc(100% + 14px);
   bottom: auto;
   left: auto;
   right: var(--space-4);
   width: min(320px, calc(100vw - 2 * var(--space-4)));
+}
+/* Ponta para cima, sob o Kiwi: botão de tema e espaço ficam à direita dele. */
+.kiwi-mascot--compact .kiwi-bubble__tail {
+  top: auto;
+  bottom: calc(100% - 1px);
+  right: calc(
+    var(--control-height) + var(--space-2) + var(--kiwi-width) / 2 - 12px
+  );
+  rotate: 180deg;
 }
 .kiwi-bubble__title {
   font-weight: var(--weight-semibold);

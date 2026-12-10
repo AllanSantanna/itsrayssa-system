@@ -173,6 +173,10 @@ describe('tema', () => {
     const kiwi = screen.getAllByRole('button', {
       name: 'Kiwi: nenhum aviso',
     })[0]!;
+    // Tudo em dia: sem balão de exclamação e de olhos fechados.
+    expect(kiwi.querySelector('.kiwi-alert')).toBeNull();
+    expect(kiwi.querySelector('.kiwi-art__eye-open')).toBeNull();
+    expect(kiwi.querySelector('.kiwi-art__eye')).not.toBeNull();
     fireEvent.click(kiwi);
     const bubble = screen.getByRole('region', { name: 'Avisos do Kiwi' });
     expect(
@@ -270,12 +274,21 @@ describe('tema', () => {
     const option = screen.getByRole('checkbox', { name: /Mostrar o Kiwi/ });
     expect(option).toBeChecked();
     fireEvent.click(option);
-    expect(screen.queryAllByRole('button', { name: /^Kiwi:/ })).toHaveLength(0);
     expect(localStorage.getItem('itsrayssa-system:mascot')).toBe('off');
+    // Os Kiwis montam depois do carregamento dos dados e só passam a ouvir a
+    // preferência num efeito; sob carga, a tela pode atualizar um instante
+    // depois do clique.
+    await waitFor(() =>
+      expect(screen.queryAllByRole('button', { name: /^Kiwi:/ })).toHaveLength(
+        0,
+      ),
+    );
     fireEvent.click(option);
-    expect(
-      screen.getAllByRole('button', { name: /^Kiwi:/ }).length,
-    ).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('button', { name: /^Kiwi:/ }).length,
+      ).toBeGreaterThan(0),
+    );
   });
 });
 
@@ -757,6 +770,12 @@ describe('financeiro', () => {
         within(mainNav()).getByRole('link', { name: 'Financeiro' }),
       ).toBeInTheDocument(),
     );
+    // Nota emitida: o Kiwi fecha os olhos e tira o balão de exclamação.
+    const kiwi = screen.getAllByRole('button', {
+      name: 'Kiwi: nenhum aviso',
+    })[0]!;
+    expect(kiwi.querySelector('.kiwi-alert')).toBeNull();
+    expect(kiwi.querySelector('.kiwi-art__eye-open')).toBeNull();
   });
 
   it('o Kiwi avisa a nota fiscal a emitir e leva ao Financeiro', async () => {
@@ -764,8 +783,13 @@ describe('financeiro', () => {
     // Um Kiwi na barra superior e outro na lateral; o CSS mostra um.
     const kiwi = screen.getAllByRole('button', { name: 'Kiwi: 1 aviso' })[0]!;
     expect(kiwi).toHaveAttribute('aria-expanded', 'false');
+    // Com pendência: balão de HQ com exclamação e olhos abertos.
+    expect(kiwi.querySelector('.kiwi-alert')).not.toBeNull();
+    expect(kiwi.querySelector('.kiwi-art__eye-open')).not.toBeNull();
     fireEvent.click(kiwi);
     expect(kiwi).toHaveAttribute('aria-expanded', 'true');
+    // Aberto, o "!" vira o balão de fala.
+    expect(kiwi.querySelector('.kiwi-alert')).toBeNull();
     const bubble = screen.getByRole('region', { name: 'Avisos do Kiwi' });
     expect(
       within(bubble).getByText('Você tem 1 nota fiscal a emitir.'),

@@ -2,9 +2,10 @@
  * Desenho do Kiwi, o mascote, inspirado no kiwi do logo Inglês com Rayssa.
  * Decorativo: quem o usa dá o nome acessível. Olha para a direita; as cores
  * vêm dos tokens `--color-kiwi-*` e os movimentos, do `data-action` do botão
- * (ver index.css).
+ * (ver index.css). `awake`: olhos abertos (há pendências); sem isso, fechados
+ * e sorridentes (tudo em dia).
  */
-export function KiwiArt() {
+export function KiwiArt({ awake }: { awake: boolean }) {
   return (
     <svg
       className="kiwi-art"
@@ -27,7 +28,14 @@ export function KiwiArt() {
           d="M13 25q2 2 4 1M18 30q2 2 4 1M11 31q2 2 4 1M25 26q2 2 4 1"
         />
         <path className="kiwi-art__beak" d="M46 13q6 4 9 11" />
-        <path className="kiwi-art__eye" d="M39 11q2-2 4 0" />
+        {awake ? (
+          <g className="kiwi-art__eye-open">
+            <circle className="kiwi-art__pupil" cx="41" cy="10.4" r="2" />
+            <circle className="kiwi-art__shine" cx="41.8" cy="9.6" r="0.7" />
+          </g>
+        ) : (
+          <path className="kiwi-art__eye" d="M39 11q2-2 4 0" />
+        )}
         <ellipse
           className="kiwi-art__cheek"
           cx="43"

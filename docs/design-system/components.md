@@ -38,9 +38,14 @@ principal.
   trás ou dar dois pulinhos. As animações ficam em `index.css`
   (`data-action` do botão) e as durações em `ACTION_MS` de `KiwiMascot.tsx`.
 - **Avisos:** vêm dos mesmos contadores da navegação (hoje, notas fiscais a
-  emitir). Com pendência, mostra o número; ao clicar, abre um balão com cada
-  aviso e o link para a tela que o resolve. Sem pendência: “Tudo em dia por
-  aqui!”.
+  emitir). Com pendência, abre os olhos (que piscam de vez em quando) e mostra
+  um balão de HQ com exclamação sobre a cabeça (no celular, atrás das costas,
+  porque acima não cabe na barra); o número fica no nome acessível e no balão
+  de avisos. Só volta a fechar os olhos quando não há mais pendências. Ao
+  clicar, o “!” vira um balão de fala de HQ (contorno e ponta apontando para a
+  cabeça, acompanhando onde ele está), com cada aviso e o link para a tela que
+  o resolve. Sem
+  pendência: “Tudo em dia por aqui!”.
 - **Acessibilidade:** é um botão com nome (“Kiwi: 2 avisos”) e `aria-expanded`;
   Esc ou “Fechar” fecham o balão e devolvem o foco; clicar fora também fecha.
   Para quem pede menos movimento no aparelho, ele fica parado (sem respirar,

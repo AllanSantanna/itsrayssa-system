@@ -83,10 +83,14 @@ sumirem no fundo. O Kiwi é decorativo; o botão tem nome acessível.
 | `--color-kiwi-legs`      | `#c58b5c` | `#d29a6a` | Pernas                 |
 | `--color-kiwi-beak`      | `#d9b48a` | `#e3c29b` | Bico                   |
 | `--color-kiwi-eye`       | `#2a1a10` | `#2a1a10` | Olho                   |
+| `--color-kiwi-eye-shine` | `#ffffff` | `#ffffff` | Brilho do olho aberto  |
 | `--color-kiwi-cheek`     | `#f4a7b9` | `#f4a7b9` | Bochecha               |
 | `--color-kiwi-cap`       | `#4a2a66` | `#6a3f8f` | Capelo                 |
 | `--color-kiwi-cap-shade` | `#2a1638` | `#2a1638` | Base e borda do capelo |
 | `--color-kiwi-tassel`    | `#e0a820` | `#f0bd3a` | Pingente do capelo     |
+
+O balão de HQ de pendência e o balão de avisos usam tokens existentes: fundo
+`--color-surface`, contorno `--color-foreground` e exclamação `--color-error`.
 
 O corpo fica acima de 3:1 com a superfície e com a superfície neutra nas quatro
 combinações de paleta e modo

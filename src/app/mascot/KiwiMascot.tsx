@@ -145,6 +145,28 @@ function useKiwiBehavior(
   return behavior;
 }
 
+/** Posição horizontal da cabeça no desenho, conforme o lado para onde olha. */
+const HEAD_AT = { right: 0.66, left: 0.34 } as const;
+
+/** Balão de HQ com exclamação sobre a cabeça: há pendências. Decorativo. */
+function AlertBalloon() {
+  return (
+    <svg
+      className="kiwi-alert"
+      viewBox="0 0 30 30"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        className="kiwi-alert__balloon"
+        d="M15 2C8 2 3 6.5 3 12c0 4 2.6 7.3 6.5 8.8L8 28l6.6-5.4h.4c7 0 12-4.5 12-10.6S22 2 15 2Z"
+      />
+      <path className="kiwi-alert__mark" d="M15 6.5v7" />
+      <circle className="kiwi-alert__dot" cx="15" cy="18" r="1.7" />
+    </svg>
+  );
+}
+
 /**
  * Kiwi, o mascote: mostra as pendências (ex.: notas fiscais a emitir) num
  * balão ao clicar. `walk` anda, bica o chão, olha e pula sobre a faixa de
@@ -222,12 +244,9 @@ export function KiwiMascot({
         title="Kiwi"
         onClick={() => setOpen((current) => !current)}
       >
-        <KiwiArt />
-        {total > 0 && (
-          <span className="nav-count kiwi__badge" aria-hidden="true">
-            {total}
-          </span>
-        )}
+        <KiwiArt awake={total > 0} />
+        {/* Aberto, o "!" vira o balão de fala abaixo. */}
+        {total > 0 && !open && <AlertBalloon />}
       </button>
       {open && (
         <div
@@ -260,6 +279,22 @@ export function KiwiMascot({
               Fechar
             </Button>
           </div>
+          <svg
+            className="kiwi-bubble__tail"
+            viewBox="0 0 24 18"
+            aria-hidden="true"
+            focusable="false"
+            // Na lateral, a ponta segue a cabeça do Kiwi onde ele parou.
+            style={
+              variant === 'walk'
+                ? {
+                    left: `calc(${behavior.x} * (100% - var(--kiwi-width)) + var(--kiwi-width) * ${HEAD_AT[behavior.facing]} - 12px)`,
+                  }
+                : undefined
+            }
+          >
+            <path d="M1 0 12 17 22 0" />
+          </svg>
         </div>
       )}
     </div>
