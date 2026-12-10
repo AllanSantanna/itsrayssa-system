@@ -67,6 +67,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.palette;
 });
 
 describe('navegação', () => {
@@ -145,6 +146,25 @@ describe('tema', () => {
     expect(
       screen.getAllByRole('button', { name: 'Usar tema claro' }),
     ).toHaveLength(2);
+  });
+
+  it('troca a paleta nas Configurações, lembra a escolha e mantém o modo', async () => {
+    document.documentElement.dataset.theme = 'dark';
+    await renderApp(freshRepository(), '/configuracoes');
+    const cores = screen.getByRole('group', { name: 'Cores do sistema' });
+    expect(within(cores).getByRole('radio', { name: 'Padrão' })).toBeChecked();
+    expect(document.documentElement.dataset.palette).toBeUndefined();
+
+    fireEvent.click(within(cores).getByRole('radio', { name: 'Rayssa' }));
+    expect(document.documentElement.dataset.palette).toBe('rayssa');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('itsrayssa-system:palette')).toBe('rayssa');
+    expect(within(cores).getByRole('radio', { name: 'Rayssa' })).toBeChecked();
+
+    // A Padrão volta a usar os tokens de :root, sem atributo.
+    fireEvent.click(within(cores).getByRole('radio', { name: 'Padrão' }));
+    expect(document.documentElement.dataset.palette).toBeUndefined();
+    expect(localStorage.getItem('itsrayssa-system:palette')).toBe('default');
   });
 });
 

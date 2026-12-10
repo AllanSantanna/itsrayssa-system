@@ -19,6 +19,7 @@ internos usam `AppLink` ([src/app/AppLink.tsx](../../src/app/AppLink.tsx)).
 | Confirmar exclusão ou substituição  | `ConfirmDialog`                                                  | Foco inicial em Cancelar, Esc cancela, foco volta ao gatilho     |
 | Formulário curto sobre a tela       | `Modal`                                                          | Registrar pagamento, editar lição                                |
 | Trocar tema claro/escuro            | `ThemeToggle`                                                    | Já presente na barra superior e na lateral                       |
+| Trocar a paleta de cores            | `PaletteChoice`                                                  | Já presente em Configurações > Aparência                         |
 
 Em listas com várias ações iguais, dê a cada botão um `aria-label` com o
 contexto (ex.: “Registrar pagamento: Ana, dezembro de 2026”).

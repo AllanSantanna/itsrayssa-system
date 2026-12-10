@@ -4,16 +4,25 @@ Fonte única: [tokens.css](../../src/shared/styles/tokens.css). Nenhum outro CSS
 declara cor literal, e o JSX não usa cor em `style` (verificado por
 `standards:check` e pelo ESLint). Contraste calculado pela fórmula da WCAG 2.2.
 
-## Temas claro e escuro
+## Modos e paletas
 
-`:root` guarda o tema claro e `:root[data-theme='dark']` o escuro, com os
-**mesmos nomes de token**. Componentes nunca testam o tema: usam só os tokens.
+A aparência tem dois eixos independentes, com os **mesmos nomes de token** em
+todas as combinações. Componentes nunca testam o modo nem a paleta: usam só os
+tokens.
+
+- **Modo:** `:root` guarda o claro e `:root[data-theme='dark']` o escuro.
+- **Paleta:** a Padrão (índigo) não usa atributo; a Rayssa fica em
+  `:root[data-palette='rayssa']` e `:root[data-palette='rayssa'][data-theme='dark']`
+  (ver [Paleta Rayssa](#paleta-rayssa)).
 
 - O botão de tema (`ThemeToggle`) fica na barra superior (celular e tablet) e na
   lateral (desktop). A escolha fica no `localStorage` do aparelho
   (`itsrayssa-system:theme`); não é dado de aluno e não entra no backup.
 - Sem escolha salva, o sistema segue o tema do aparelho e acompanha a troca.
-- Um script em `index.html` aplica o tema antes da primeira pintura (sem piscar).
+- A paleta é escolhida em Configurações > Aparência (`PaletteChoice`) e fica no
+  `localStorage` (`itsrayssa-system:palette`). Sem escolha salva, vale a Padrão.
+- Um script em `index.html` aplica o modo e a paleta antes da primeira pintura
+  (sem piscar).
 - A cor da barra do navegador (`meta theme-color`) acompanha `--color-surface`.
 
 ## Superfícies e texto
@@ -68,8 +77,55 @@ legenda, texto para leitores de tela e tabela.
 `--color-backdrop` e `--color-shadow` são transparências para fundo de modal e
 sombra.
 
+## Paleta Rayssa
+
+Baseada nas cores da marca Inglês com Rayssa, na proporção 60/30/10 para não
+poluir a tela: superfícies neutras (creme e branco), roxo da marca na ação
+principal e verde-água com rosa só no cartão de boas-vindas e na marca. A
+paleta redefine apenas superfícies, texto, ação, foco, destaque de boas-vindas
+e gráficos. **Estados (sucesso, alerta, erro e destaque) vêm da Padrão**, porque
+têm significado próprio e não se misturam com a marca.
+
+| Token                   | Claro      | Escuro     | Contraste (claro / escuro)            |
+| ----------------------- | ---------- | ---------- | ------------------------------------- |
+| `--color-background`    | `#fbf7f1`  | `#120d16`  |                                       |
+| `--color-surface`       | `#ffffff`  | `#1b1420`  |                                       |
+| `--color-surface-muted` | `#f5eef7`  | `#261d2c`  |                                       |
+| `--color-border`        | `#ebe2ec`  | `#30263a`  | Decorativa                            |
+| `--color-border-strong` | `#8f7f96`  | `#7f6f88`  | 3,7:1 / 3,9:1 com a superfície        |
+| `--color-foreground`    | `#21122a`  | `#f4eef6`  | 16,6:1 / 16,8:1 com o fundo           |
+| `--color-muted`         | `#66566d`  | `#b6a8bd`  | 5,9:1 / 7,2:1 (pior caso)             |
+| `--color-primary`       | `#542464`  | `#c9a3d9`  | 11,6:1 / 8,9:1 com o texto            |
+| `--color-primary-hover` | `#431b50`  | `#dcc1e7`  |                                       |
+| `--color-primary-soft`  | `#f4eaf7`  | `#33213d`  |                                       |
+| `--color-primary-text`  | `#542464`  | `#dcc1e7`  | 9,9:1 / 9,0:1 sobre o soft            |
+| `--color-on-primary`    | `#ffffff`  | `#120d16`  | 5,9:1 / 6,9:1 sobre a cor de erro     |
+| `--color-focus`         | `#542464`  | `#dcc1e7`  | 10,9:1 / 11,7:1 com o fundo           |
+| `--color-hero-start`    | `#ace4dc`  | `#1e4a45`  | Texto de boas-vindas: 8,2:1 / 9,1:1   |
+| `--color-hero-end`      | `#fcdcdc`  | `#4a2152`  | Texto de boas-vindas: 9,0:1 / 11,8:1  |
+| `--color-on-hero`       | `#542464`  | `#fcf4e4`  | Roxo sobre pastel; creme sobre escuro |
+| `--color-chart-*`       | ver abaixo | ver abaixo | ≥ 3:1 com a superfície                |
+
+Séries de gráfico na paleta Rayssa, validadas com o mesmo verificador das
+séries da Padrão (todas as verificações aprovadas nos dois modos):
+
+| Token                    | Claro     | Escuro    | Contraste com a superfície (claro / escuro) |
+| ------------------------ | --------- | --------- | ------------------------------------------- |
+| `--color-chart-students` | `#86449e` | `#9457b0` | 6,3:1 / 3,6:1                               |
+| `--color-chart-schools`  | `#0f8c7c` | `#3db3a1` | 4,1:1 / 7,0:1                               |
+
+O roxo `#542464` da marca é escuro demais para série de gráfico, e o caramelo
+da marca (`#cc8c74`, 2,8:1 sobre branco) não atinge o mínimo de 3:1; nenhum dos
+dois entra nas séries. O azul-marinho da marca não foi usado.
+
+[tokens.test.ts](../../src/shared/styles/tokens.test.ts) verifica, nas quatro
+combinações de paleta e modo, os pares de contraste desta página e que o bloco
+escuro da Rayssa declara os mesmos tokens do claro (senão um token claro
+vazaria para o modo escuro).
+
 ## Nova cor
 
-Crie o token **nos dois temas**, com finalidade clara; registre aqui o uso e o
-contraste nos dois. Não reutilize um token de outra função só porque o valor é
-parecido.
+Crie o token **nos dois modos**, com finalidade clara; registre aqui o uso e o
+contraste nos dois. Se a cor for de marca ou superfície, defina-a também nos
+dois blocos da paleta Rayssa. Não reutilize um token de outra função só porque
+o valor é parecido.

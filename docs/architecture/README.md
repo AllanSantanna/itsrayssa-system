@@ -23,7 +23,7 @@ src/
     dates/             Datas civis e formatação
     money/             Dinheiro em centavos
     storage/           Repositório transacional (IndexedDB)
-    theme/             Tema claro/escuro e botão de troca
+    theme/             Modo claro/escuro, paleta de cores e seus controles
     styles/            tokens.css (fonte única) e index.css
   test/                Configuração dos testes
 docs/                  Regras oficiais
