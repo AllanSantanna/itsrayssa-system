@@ -40,6 +40,10 @@ async function renderApp(repository: StateRepository<AppData>, path = '/') {
   window.history.replaceState(null, '', path);
   render(<App repository={repository} />);
   await screen.findByRole('heading', { level: 1 });
+  // A tela aparece quando os dados chegam, mas os efeitos dessa renderização
+  // (como a escuta das preferências) podem ainda não ter rodado sob carga.
+  // Espera uma volta do relógio para eles rodarem antes de o teste interagir.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 /** As duas navegações (lateral e inferior) existem no DOM; o CSS mostra uma. */
