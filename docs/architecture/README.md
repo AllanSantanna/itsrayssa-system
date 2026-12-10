@@ -10,6 +10,7 @@ src/
   app/                 Composição, estado canônico, comandos, rotas e navegação
     whats-new/         Catálogo e janela de Novidades da versão
     mascot/            Kiwi, o mascote: desenho, avisos e preferência
+    seasons/           Enfeites de época: datas, preferência e desenhos
   modules/             Telas e regras por domínio
     students/          Cadastro (manual ou por contrato PDF), lista e ficha
     lessons/           Relatório de aula e histórico

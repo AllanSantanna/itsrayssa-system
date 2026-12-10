@@ -20,6 +20,7 @@ import { createIndexedDbRepository } from '../shared/storage/indexedDbRepository
 import type { StateRepository } from '../shared/storage/stateRepository';
 import { appStateSchema, DATABASE_NAME, type AppData } from './appState';
 import { Navigation, TopBar, type NavAlert } from './Navigation';
+import { SeasonGarland } from './seasons/SeasonGarland';
 import { NavigationContext } from './navigation';
 import {
   APP_NAME,
@@ -223,6 +224,7 @@ export function App({
       <TopBar alerts={alerts} />
       {alerts && <Navigation alerts={alerts} />}
       <main id="conteudo" className="app-main" tabIndex={-1}>
+        <SeasonGarland />
         {saveProblem && <SaveProblemNotice problem={saveProblem} />}
         {flash && (
           <div className="flash">

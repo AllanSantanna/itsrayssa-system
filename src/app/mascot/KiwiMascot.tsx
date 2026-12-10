@@ -8,6 +8,7 @@ import {
 import { Button } from '../../shared/components/Button';
 import { AppLink } from '../AppLink';
 import type { Route } from '../routes';
+import { useSeason } from '../seasons/seasonPreference';
 import { KiwiArt } from './KiwiArt';
 import {
   mascotMotion,
@@ -183,6 +184,7 @@ export function KiwiMascot({
 }) {
   const visible = useSyncExternalStore(subscribeMascot, mascotVisible);
   const motion = useSyncExternalStore(subscribeMascot, mascotMotion);
+  const season = useSeason();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -244,7 +246,7 @@ export function KiwiMascot({
         title="Kiwi"
         onClick={() => setOpen((current) => !current)}
       >
-        <KiwiArt awake={total > 0} />
+        <KiwiArt awake={total > 0} season={season} />
         {/* Aberto, o "!" vira o balão de fala abaixo. */}
         {total > 0 && !open && <AlertBalloon />}
       </button>

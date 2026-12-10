@@ -89,6 +89,16 @@ sumirem no fundo. O Kiwi é decorativo; o botão tem nome acessível.
 | `--color-kiwi-cap-shade` | `#2a1638` | `#2a1638` | Base e borda do capelo |
 | `--color-kiwi-tassel`    | `#e0a820` | `#f0bd3a` | Pingente do capelo     |
 
+## Enfeites de época
+
+Tokens `--color-season-*` em [tokens.css](../../src/shared/styles/tokens.css),
+iguais nas duas paletas e nos dois modos: vermelho, dourado, verde, azul,
+magenta, verde-água, roxo, tons pastel da Páscoa (rosa, menta, lilás, amarelo),
+branco, palha, laranja, madeira, soquete das lâmpadas e o fundo dos olhos da
+máscara. Os enfeites só decoram: formas claras levam contorno
+`--color-border-strong` e o fio usa o mesmo token, sem depender do contraste de
+cada cor. Usam as classes `season-fill-*` de `index.css`, nunca cor literal.
+
 O balão de HQ de pendência e o balão de avisos usam tokens existentes: fundo
 `--color-surface`, contorno `--color-foreground` e exclamação `--color-error`.
 

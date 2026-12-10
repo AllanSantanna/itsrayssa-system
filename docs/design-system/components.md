@@ -59,6 +59,29 @@ principal.
 - Novos avisos entram pelos contadores da navegação (`navAlertsOf` em
   [App.tsx](../../src/app/App.tsx)), não direto no Kiwi.
 
+### Enfeites de época
+
+Natal, Carnaval e São João enfeitam o mês todo (o Carnaval, o mês da terça de
+Carnaval: fevereiro ou março); a Páscoa, do Domingo de Ramos ao Domingo de
+Páscoa. As datas ficam em [seasons.ts](../../src/app/seasons/seasons.ts), com a
+Páscoa calculada a cada ano. Em cada época, discretos e só decorativos
+(`aria-hidden`, sem cliques):
+
+| Época    | Faixa no alto (`SeasonGarland`) | Kiwi                       | Início (`SeasonOrnament`) | Chão do Kiwi (`SeasonGround`) |
+| -------- | ------------------------------- | -------------------------- | ------------------------- | ----------------------------- |
+| Natal    | Pisca-pisca                     | Gorro                      | Árvore                    | Presentes                     |
+| Carnaval | Serpentina e confetes           | Máscara (capelo sem borla) | Máscara com plumas        | Confetes                      |
+| Páscoa   | Ovinhos pendurados              | Orelhas de coelho          | Ovos na grama             | Ovinhos                       |
+| São João | Bandeirinhas                    | Chapéu de palha            | Balão junino              | Fogueirinha                   |
+
+A faixa ocupa o respiro superior do conteúdo; o enfeite do Início fica no canto
+do cartão de boas-vindas, que reserva espaço à direita para o texto; o do chão
+fica na lateral, atrás do Kiwi. Em Configurações > Aparência,
+[SeasonChoice](../../src/app/seasons/SeasonChoice.tsx) liga ou desliga os
+enfeites (`itsrayssa-system:seasonal`, ligados por padrão) e testa cada um em
+“Testar enfeite”, que vale só na sessão (`sessionStorage`,
+`itsrayssa-system:season-preview`).
+
 ## Estrutura e conteúdo
 
 | Necessidade                                                       | Componente ou classe                                                                                                                                                                                              |

@@ -2,6 +2,7 @@ import { Icon } from '../shared/components/Icon';
 import { ThemeToggle } from '../shared/theme/ThemeToggle';
 import { AppLink } from './AppLink';
 import { KiwiMascot, type MascotNotice } from './mascot/KiwiMascot';
+import { SeasonGround } from './seasons/SeasonArt';
 import { useNavigation } from './navigation';
 import {
   APP_NAME,
@@ -134,8 +135,12 @@ export function Navigation({ alerts = {} }: { alerts?: NavAlerts }) {
         <Brand />
         <nav aria-label="Principal">{links(false)}</nav>
         <div className="sidebar__bottom">
-          {/* O Kiwi anda em cima da faixa de tema. */}
-          <KiwiMascot notices={noticesOf(alerts)} variant="walk" />
+          {/* O Kiwi anda em cima da faixa de tema, com o enfeite da época
+              no chão. */}
+          <div className="sidebar__stage">
+            <SeasonGround />
+            <KiwiMascot notices={noticesOf(alerts)} variant="walk" />
+          </div>
           <div className="sidebar__footer">
             <span className="text-muted">Tema</span>
             <ThemeToggle />

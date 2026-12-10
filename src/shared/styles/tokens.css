@@ -43,6 +43,27 @@
   --color-logo-secondary-stroke: #6c715f;
   --color-logo-lines: #fffdfa;
 
+  /* Enfeites de época (Natal, Carnaval, Páscoa, São João). Só decoram: o
+   * desenho tem contorno (--color-border-strong) e não depende do contraste
+   * de cada cor. Iguais nas duas paletas e nos dois modos. */
+  --color-season-red: #d62839;
+  --color-season-gold: #f2b705;
+  --color-season-green: #1f8a4c;
+  --color-season-blue: #2f6fdb;
+  --color-season-magenta: #d63384;
+  --color-season-teal: #14a3a3;
+  --color-season-purple: #7b3fbf;
+  --color-season-pink: #f6a6c1;
+  --color-season-mint: #9fe0c4;
+  --color-season-lilac: #c3a6f0;
+  --color-season-yellow: #ffd966;
+  --color-season-white: #ffffff;
+  --color-season-straw: #e2b45a;
+  --color-season-socket: #3c4a3f;
+  --color-season-orange: #f28c28;
+  --color-season-wood: #8a5a2b;
+  --color-season-mask-hole: #3b1d63;
+
   /* Kiwi, o mascote (igual nas duas paletas; ajuste só no modo escuro) */
   --color-kiwi-body: #9b6b43;
   --color-kiwi-outline: #5b3a22;

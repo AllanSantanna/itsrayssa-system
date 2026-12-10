@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
 import { useNavigation } from '../../app/navigation';
+import { SeasonOrnament } from '../../app/seasons/SeasonArt';
 import type { Commit } from '../../app/useAppState';
 import { ChargeList } from '../billing/ChargeList';
 import { SchoolChargeList, SchoolReceiptList } from '../billing/SchoolIncome';
@@ -116,6 +117,7 @@ export function DashboardPage({
   return (
     <div className="stack">
       <section className="hero" aria-labelledby={PAGE_TITLE_ID}>
+        <SeasonOrnament />
         <p className="hero__date">
           {new Intl.DateTimeFormat('pt-BR', {
             weekday: 'long',

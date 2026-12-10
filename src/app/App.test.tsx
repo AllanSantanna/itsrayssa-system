@@ -67,6 +67,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   delete document.documentElement.dataset.theme;
   delete document.documentElement.dataset.palette;
 });
@@ -289,6 +290,31 @@ describe('tema', () => {
         screen.getAllByRole('button', { name: /^Kiwi:/ }).length,
       ).toBeGreaterThan(0),
     );
+  });
+});
+
+describe('enfeites de época', () => {
+  it('liga, desliga e testa cada enfeite pelas Configurações', async () => {
+    await renderApp(freshRepository(), '/configuracoes');
+    const option = screen.getByRole('checkbox', { name: /Enfeites de época/ });
+    expect(option).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: 'São João' }));
+    expect(sessionStorage.getItem('itsrayssa-system:season-preview')).toBe(
+      'saojoao',
+    );
+    await waitFor(() =>
+      expect(
+        document.querySelector('.season-garland[data-season="saojoao"]'),
+      ).not.toBeNull(),
+    );
+    fireEvent.click(option);
+    expect(localStorage.getItem('itsrayssa-system:seasonal')).toBe('off');
+    await waitFor(() =>
+      expect(document.querySelector('.season-garland')).toBeNull(),
+    );
+    expect(
+      screen.queryByRole('radio', { name: 'São João' }),
+    ).not.toBeInTheDocument();
   });
 });
 
