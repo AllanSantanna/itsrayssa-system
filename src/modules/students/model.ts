@@ -57,16 +57,17 @@ export interface Student {
   notebookUrl: string;
   notes: string;
   /**
-   * `false`: aluno sem contrato (ex.: aulas avulsas). Não gera mensalidades
-   * e os campos de contrato ficam guardados sem uso, para voltar a valer se o
-   * contrato for ligado de novo.
+   * `false`: aluno sem contrato. Início e duração do contrato ficam guardados
+   * sem uso, para voltar a valer se o contrato for ligado de novo.
    */
   hasContract: boolean;
   /**
-   * Lições do catálogo (ids) escolhidas para o aluno. Só elas aparecem para
-   * ele; nada é atribuído sem a professora escolher.
+   * Aluno sem contrato que paga mensalidade todo mês (escolha da professora),
+   * a partir de `billingStart`, sem data de fim. Sem uso com contrato.
    */
-  lessonIds: string[];
+  chargesMonthly: boolean;
+  /** Início das mensalidades do aluno sem contrato (sem uso com contrato). */
+  billingStart: string;
   status: StudentStatus;
   /** Vai renovar ou não o contrato atual; `null` se ainda não respondeu. */
   renewal: RenewalDecision | null;
@@ -93,9 +94,8 @@ export function isStudent(value: unknown): value is Student {
     isString(value.notebookUrl) &&
     isString(value.notes) &&
     typeof value.hasContract === 'boolean' &&
-    Array.isArray(value.lessonIds) &&
-    value.lessonIds.every(isNonEmptyString) &&
-    new Set(value.lessonIds).size === value.lessonIds.length &&
+    typeof value.chargesMonthly === 'boolean' &&
+    isIsoDate(value.billingStart) &&
     isOneOf(value.status, STUDENT_STATUSES) &&
     (value.renewal === null || isRenewalDecision(value.renewal)) &&
     isIsoDateTime(value.createdAt)

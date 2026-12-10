@@ -322,22 +322,13 @@ describe('enfeites de época', () => {
 describe('fluxo da professora', () => {
   it('cadastra aluno, registra aula com lição, vê o progresso e recebe a mensalidade', async () => {
     const repository = await seeded({});
-    await renderApp(repository, '/licoes');
+    await renderApp(repository, '/alunos');
+    // A aba Lições saiu do menu: cada aluno tem as próprias lições.
+    expect(
+      within(mainNav()).queryByRole('link', { name: 'Lições' }),
+    ).not.toBeInTheDocument();
 
-    // 1. Catálogo de lições
-    fireEvent.change(screen.getByLabelText('Material'), {
-      target: { value: 'Book 1' },
-    });
-    fireEvent.change(screen.getByLabelText('Lições'), {
-      target: { value: 'Unit 1: Greetings\nUnit 2: Family\n' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '2 lições adicionadas em Book 1.',
-    );
-
-    // 2. Cadastro do aluno
-    fireEvent.click(within(mainNav()).getByRole('link', { name: 'Alunos' }));
+    // 1. Cadastro do aluno
     fireEvent.click(screen.getByRole('button', { name: 'Novo aluno' }));
     fireEvent.change(screen.getByLabelText('Nome do aluno'), {
       target: { value: 'Aluno Teste' },
@@ -369,20 +360,28 @@ describe('fluxo da professora', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Aluno cadastrado.')).toBeInTheDocument();
 
+    // 2. Lições do aluno, na aba Lições da ficha
+    const tabs = () =>
+      screen.getByRole('navigation', { name: 'Seções do aluno' });
+    fireEvent.click(within(tabs()).getByRole('link', { name: 'Lições' }));
+    fireEvent.change(screen.getByLabelText('Material'), {
+      target: { value: 'Book 1' },
+    });
+    fireEvent.change(screen.getByLabelText('Lições'), {
+      target: { value: 'Unit 1: Greetings\nUnit 2: Family\n' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '2 lições adicionadas em Book 1.',
+    );
+    expect(screen.getByText('0 de 2 lições')).toBeInTheDocument();
+
     // 3. Relatório de aula
     fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
     await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
     fireEvent.change(screen.getByLabelText('O que vimos'), {
       target: { value: 'Greetings and introductions' },
     });
-    // Aluno novo ainda não tem material: as lições ficam ocultas até a
-    // professora mostrar os materiais.
-    expect(
-      screen.queryByRole('checkbox', { name: /Unit 1/ }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Mostrar todas as lições/ }),
-    );
     fireEvent.click(screen.getByRole('checkbox', { name: /Unit 1/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Muito bom' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Pouco' }));
@@ -399,11 +398,8 @@ describe('fluxo da professora', () => {
     expect(screen.getByText('Desempenho: Muito bom')).toBeInTheDocument();
 
     // 4. Lições já feitas
-    const tabs = () =>
-      screen.getByRole('navigation', { name: 'Seções do aluno' });
     fireEvent.click(within(tabs()).getByRole('link', { name: 'Lições' }));
-    // Só a lição marcada no relatório passou a ser do aluno.
-    expect(screen.getByText('1 de 1 lição')).toBeInTheDocument();
+    expect(screen.getByText('1 de 2 lições')).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: 'Progresso em Book 1' }),
     ).toHaveAttribute('aria-valuenow', '1');
@@ -954,51 +950,88 @@ describe('escolas de inglês', () => {
 });
 
 describe('lições do aluno', () => {
-  it('escolhe na ficha quais lições aparecem para o aluno', async () => {
+  it('cada aluno tem as próprias lições, editadas na ficha', async () => {
     const curriculum = [
       { id: 'l1', material: 'Book 1', title: 'Unit 1', order: 1 },
       { id: 'l2', material: 'Book 1', title: 'Unit 2', order: 2 },
-      { id: 'l3', material: 'Book 2', title: 'Unit A', order: 1 },
-    ];
-    const repository = await seeded({ students: [makeStudent()], curriculum });
+    ].map((lesson) => ({ ...lesson, studentId: 'aluno-1' }));
+    const repository = await seeded({
+      students: [
+        makeStudent(),
+        makeStudent({ id: 'outro', name: 'Outro Aluno' }),
+      ],
+      curriculum: [
+        ...curriculum,
+        {
+          id: 'l3',
+          material: 'Book 2',
+          title: 'Unit A',
+          order: 1,
+          studentId: 'outro',
+        },
+        // Lição do antigo catálogo, guardada sem dono: não aparece.
+        {
+          id: 'l4',
+          material: 'Book 3',
+          title: 'Unit X',
+          order: 1,
+          studentId: null,
+        },
+      ],
+    });
     await renderApp(repository, '/alunos/aluno-1/licoes');
-    expect(screen.getByText(/^Nenhuma lição escolhida/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Unit 2' }));
-    expect(
-      await screen.findByRole('progressbar', { name: 'Progresso em Book 1' }),
-    ).toHaveAttribute('aria-valuemax', '1');
+    expect(screen.getByText('Unit 1')).toBeInTheDocument();
+    expect(screen.getByText('0 de 2 lições')).toBeInTheDocument();
+    expect(screen.queryByText('Unit A')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unit X')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Unit 1' }));
+    const edit = await screen.findByRole('dialog', {
+      name: 'Editar lição',
+      hidden: true,
+    });
+    fireEvent.change(within(edit).getByLabelText('Nome da lição'), {
+      target: { value: 'Unit 1: Greetings' },
+    });
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Marcar todas as lições de Book 2',
+      within(edit).getByRole('button', { name: 'Salvar', hidden: true }),
+    );
+    expect(
+      await screen.findByText('Lição “Unit 1: Greetings” atualizada.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir Unit 2' }));
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Excluir “Unit 2”?',
+      hidden: true,
+    });
+    fireEvent.click(
+      within(confirm).getByRole('button', {
+        name: 'Excluir lição',
+        hidden: true,
       }),
     );
     expect(
-      await screen.findByRole('progressbar', { name: 'Progresso em Book 2' }),
+      await screen.findByText('Lição “Unit 2” excluída.'),
     ).toBeInTheDocument();
 
+    // No relatório de aula, só as lições deste aluno.
     fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
     await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
     expect(
-      screen.getByRole('checkbox', { name: /Unit 2/ }),
+      screen.getByRole('checkbox', { name: 'Unit 1: Greetings' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('checkbox', { name: /Unit A/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('checkbox', { name: /Unit 1/ }),
+      screen.queryByRole('checkbox', { name: /Unit A|Unit X|Unit 2/ }),
     ).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Mostrar todas as lições (1 oculta)',
-      }),
-    );
-    expect(
-      screen.getByRole('checkbox', { name: /Unit 1/ }),
-    ).toBeInTheDocument();
 
     const stored = await repository.load();
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
-    expect(stored.data.students[0]!.lessonIds).toEqual(['l2', 'l3']);
+    expect(stored.data.curriculum.map((lesson) => lesson.title)).toEqual([
+      'Unit 1: Greetings',
+      'Unit A',
+      'Unit X',
+    ]);
   });
 });
 
@@ -1037,6 +1070,55 @@ describe('aluno sem contrato', () => {
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
     expect(stored.data.students[0]).toMatchObject({ hasContract: false });
     expect(stored.data.reports).toHaveLength(1);
+  });
+});
+
+describe('aluno sem contrato com mensalidade', () => {
+  it('marca "Gera mensalidade" e passa a ser cobrado todo mês', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/alunos/novo');
+    fireEvent.change(screen.getByLabelText('Nome do aluno'), {
+      target: { value: 'Aluna Mensal' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Sem contrato' }));
+    expect(
+      screen.queryByLabelText('Valor da mensalidade'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Gera mensalidade/ }));
+    // Início das mensalidades já vem com hoje; sem duração de contrato.
+    expect(
+      screen.getByLabelText('Início das mensalidades'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Duração do contrato (meses)'),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Valor da mensalidade'), {
+      target: { value: '35000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Aluna Mensal' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Sem contrato, desde/)).toBeInTheDocument();
+
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]).toMatchObject({
+      hasContract: false,
+      chargesMonthly: true,
+      billingStart: todayIso(),
+      monthlyFeeCents: 35000,
+    });
+
+    fireEvent.click(
+      within(mainNav()).getByRole('link', { name: 'Financeiro' }),
+    );
+    const region = await screen.findByRole('region', {
+      name: /^Mensalidades de/,
+    });
+    expect(
+      within(region).getByRole('link', { name: 'Aluna Mensal' }),
+    ).toBeInTheDocument();
   });
 });
 
