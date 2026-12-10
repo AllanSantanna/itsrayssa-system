@@ -5,6 +5,7 @@ import {
   chargesOfStudent,
   countByFilter,
   filterCharges,
+  paymentDays,
   invoicesToIssue,
   monthTotals,
   openCharges,
@@ -265,6 +266,39 @@ describe('mensalidades', () => {
     expect(ids(filterCharges(charges, 'late', '', 'due'))).toEqual(['bea']);
     expect(ids(filterCharges(charges, 'invoice', '', 'due'))).toEqual(['ana']);
     expect(ids(filterCharges(charges, 'all', 'béa', 'due'))).toEqual(['bea']);
+  });
+
+  it('agrupa vencimentos por dia com o tom mais urgente', () => {
+    const early = makeStudent({
+      id: 'a',
+      contractStart: '2026-12-01',
+      paymentDay: 5,
+    });
+    const paid = makeStudent({
+      id: 'b',
+      contractStart: '2026-12-01',
+      paymentDay: 5,
+    });
+    const later = makeStudent({
+      id: 'c',
+      contractStart: '2026-12-01',
+      paymentDay: 20,
+    });
+    let data = saveStudent(createInitialData(), early);
+    data = saveStudent(saveStudent(data, paid), later);
+    data = recordPayment(data, {
+      studentId: 'b',
+      month: '2026-12',
+      amountCents: 1,
+      paidOn: '2026-12-04',
+    });
+    const days = paymentDays(
+      chargesForMonth(data.students, data, '2026-12', today),
+    );
+    expect([...days.keys()].sort()).toEqual(['2026-12-05', '2026-12-20']);
+    expect(days.get('2026-12-05')).toMatchObject({ tone: 'late' });
+    expect(days.get('2026-12-05')!.charges).toHaveLength(2);
+    expect(days.get('2026-12-20')).toMatchObject({ tone: 'pending' });
   });
 
   it('mês de férias não é cobrado nem conta como atraso', () => {

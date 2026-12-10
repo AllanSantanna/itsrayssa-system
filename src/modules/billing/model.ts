@@ -301,3 +301,42 @@ export function filterCharges(
         : a.dueDate.localeCompare(b.dueDate) || byName(a, b),
     );
 }
+
+/** Situação que dá o tom de um dia no calendário de pagamentos. */
+export type DayTone = 'late' | 'pending' | 'paid' | 'vacation';
+
+/** Vencimentos de um dia do calendário de pagamentos. */
+export interface PaymentDay {
+  date: string;
+  charges: Charge[];
+  /** O caso mais urgente do dia: atrasada, a vencer, paga ou férias. */
+  tone: DayTone;
+}
+
+/** Tons do calendário, do mais urgente ao menos urgente. */
+export const DAY_TONES: readonly DayTone[] = [
+  'late',
+  'pending',
+  'paid',
+  'vacation',
+];
+
+/**
+ * Mensalidades agrupadas pelo dia de vencimento, para o calendário do mês.
+ * Cada dia leva o tom do caso mais urgente.
+ */
+export function paymentDays(
+  charges: readonly Charge[],
+): Map<string, PaymentDay> {
+  const days = new Map<string, PaymentDay>();
+  for (const charge of charges) {
+    const day = days.get(charge.dueDate);
+    const items = [...(day?.charges ?? []), charge];
+    const tone =
+      DAY_TONES.find((candidate) =>
+        items.some((item) => item.status === candidate),
+      ) ?? 'paid';
+    days.set(charge.dueDate, { date: charge.dueDate, charges: items, tone });
+  }
+  return days;
+}

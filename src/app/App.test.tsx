@@ -402,6 +402,33 @@ describe('financeiro', () => {
     ).toBeInTheDocument();
   });
 
+  it('mostra os vencimentos no calendário e lista os do dia escolhido', async () => {
+    await renderApp(await seeded({ students, payments }), '/financeiro');
+    const region = screen.getByRole('region', { name: /^Mensalidades de/ });
+    fireEvent.click(within(region).getByRole('radio', { name: 'Calendário' }));
+    const calendar = within(region).getByRole('table', {
+      name: 'Calendário de pagamentos',
+    });
+    const day = within(calendar).getByRole('button', {
+      name: /^10 de .*: 2 vencimentos/,
+    });
+    expect(
+      within(region).queryByRole('link', { name: 'Ana Exemplo' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(day);
+    expect(day).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(region).getByRole('heading', { name: /^Vencimentos em 10 de/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(region)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Ana Exemplo', 'Bea Exemplo']);
+    fireEvent.click(within(region).getByRole('button', { name: 'Fechar dia' }));
+    expect(day).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('marca um mês como férias e desfaz', async () => {
     const repository = await seeded({ students, payments });
     await renderApp(repository, '/financeiro');
