@@ -471,6 +471,19 @@ describe('financeiro', () => {
     expect(stored.data.vacations).toEqual([]);
   });
 
+  it('mostra o gráfico de ganhos com tabela', async () => {
+    await renderApp(await seeded({ students, payments }), '/financeiro');
+    const chart = screen.getByRole('region', { name: 'Quanto você ganhou' });
+    expect(
+      within(chart).getByRole('button', {
+        name: /: R\$\s400,00 \(alunos R\$\s400,00, escolas R\$\s0,00\)$/,
+      }),
+    ).toBeInTheDocument();
+    const table = within(chart).getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(13);
+    expect(within(table).getAllByText(/^R\$\s400,00$/)).toHaveLength(2);
+  });
+
   it('mostra as notas fiscais a emitir no menu e no Financeiro', async () => {
     await renderApp(await seeded({ students, payments }), '/financeiro');
     expect(

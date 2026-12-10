@@ -19,6 +19,8 @@ import {
 } from '../../shared/dates/civilDate';
 import { formatCents } from '../../shared/money/money';
 import { ChargeList } from './ChargeList';
+import { IncomeChart } from './IncomeChart';
+import { monthlyIncome } from './income';
 import { PaymentCalendar } from './PaymentCalendar';
 import { SchoolIncome, SchoolReceiptList } from './SchoolIncome';
 import { receiptsTotal, schoolInvoicesToIssue } from './schools';
@@ -162,6 +164,9 @@ export function BillingPage({
             tone={totals.lateCount > 0 ? 'error' : 'neutral'}
           />
         </dl>
+        <IncomeChart
+          income={monthlyIncome(data.payments, data.schoolPayments, month, 12)}
+        />
         <section className="card" aria-labelledby="billing-month">
           <h2 id="billing-month">Mensalidades de {formatMonth(month)}</h2>
           {charges.length === 0 ? (

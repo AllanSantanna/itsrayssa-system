@@ -42,6 +42,10 @@
   --color-accent: #be185d;
   --color-accent-soft: #fdeaf3;
 
+  /* Séries de gráfico (paleta validada contra a superfície de cada tema) */
+  --color-chart-students: #4f46e5;
+  --color-chart-schools: #be185d;
+
   --color-backdrop: #0f172a80;
   --color-shadow: #0f172a14;
 
@@ -118,6 +122,9 @@
   --color-error-soft: #331517;
   --color-accent: #f472b6;
   --color-accent-soft: #331427;
+
+  --color-chart-students: #818cf8;
+  --color-chart-schools: #ec4899;
 
   --color-backdrop: #000000a6;
   --color-shadow: #00000066;

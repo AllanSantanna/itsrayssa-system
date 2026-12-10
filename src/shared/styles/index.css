@@ -1160,6 +1160,190 @@ textarea.control {
   font-weight: var(--weight-semibold);
 }
 
+/* Gráfico de ganhos (Financeiro) */
+.chart-swatch--students {
+  background: var(--color-chart-students);
+}
+.chart-swatch--schools {
+  background: var(--color-chart-schools);
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chart-legend__swatch {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.income-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  padding-bottom: var(--space-6);
+}
+.income-chart__axis,
+.income-chart__plot {
+  position: relative;
+  height: 180px;
+}
+.income-chart__axis {
+  min-width: 48px;
+}
+.income-chart__axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.income-chart__grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-border);
+}
+.income-chart__cols {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  height: 100%;
+}
+.income-chart__col {
+  position: relative;
+  display: flex;
+  height: 100%;
+}
+.income-chart__hit {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: transparent;
+  cursor: default;
+}
+.income-chart__hit:hover {
+  background: var(--color-surface-muted);
+}
+.income-chart__hit:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.income-chart__bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(24px, 70%);
+}
+.income-chart__segment {
+  flex-basis: 0;
+  min-height: 2px;
+}
+.income-chart__segment:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.income-chart__value {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--color-foreground);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.income-chart__label {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+@media (max-width: 479px) {
+  /* Sem espaço para 12 rótulos: um mês sim, outro não (o mais recente
+     sempre aparece). O valor do mês fica na dica e na tabela. */
+  .income-chart__col:nth-last-child(even) .income-chart__label,
+  .income-chart__value {
+    visibility: hidden;
+  }
+}
+.income-chart__tip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 170px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--control-radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-foreground);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+.income-chart__tip span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.income-chart__tip.is-start {
+  left: 0;
+  transform: none;
+}
+.income-chart__tip.is-end {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.chart-table summary {
+  cursor: pointer;
+  color: var(--color-primary-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.chart-table table {
+  width: 100%;
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.chart-table th,
+.chart-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+}
+.chart-table th:first-child {
+  text-align: left;
+}
+
 /* Pergunta e ações de renovação de contrato */
 .renewal {
   display: flex;
