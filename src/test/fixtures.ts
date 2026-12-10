@@ -18,6 +18,8 @@ export function makeStudent(overrides: Partial<Student> = {}): Student {
     notebookUrl: 'https://caderno.exemplo.test/aluna',
     notes: '',
     hasContract: true,
+    chargesMonthly: false,
+    billingStart: '2026-09-01',
     lessonIds: [],
     status: 'active',
     renewal: null,

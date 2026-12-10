@@ -67,6 +67,10 @@ export function StudentFormPage({
   const [contract, setContract] = useState<ContractChoice>(
     current?.hasContract === false ? 'without' : 'with',
   );
+  /** Sem contrato: a professora escolhe se o aluno paga mensalidade. */
+  const [chargesMonthly, setChargesMonthly] = useState(
+    current?.chargesMonthly ?? false,
+  );
 
   if (studentId !== null && current === null) return <StudentNotFound />;
 
@@ -79,6 +83,7 @@ export function StudentFormPage({
 
   async function submit(form: FormData) {
     const hasContract = contract === 'with';
+    const charges = !hasContract && chargesMonthly;
     const email = readText(form, 'email');
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       throw new FieldError(
@@ -110,26 +115,38 @@ export function StudentFormPage({
               min: 1,
               max: MAX_CONTRACT_MONTHS,
             }),
-            paymentDay: readInteger(form, 'paymentDay', 'o dia do pagamento', {
-              min: 1,
-              max: 31,
-            }),
-            monthlyFeeCents: readCents(
-              form,
-              'monthlyFee',
-              'o valor da mensalidade',
-            ),
-            needsInvoice: form.get('needsInvoice') === 'on',
           }
         : // Sem contrato: os dados de contrato anteriores ficam guardados.
           {
             contractStart: current?.contractStart ?? todayIso(),
             contractMonths: current?.contractMonths ?? 6,
+          }),
+      billingStart: charges
+        ? readDate(form, 'billingStart', 'o início das mensalidades')
+        : (current?.billingStart ?? todayIso()),
+      ...(hasContract || charges
+        ? {
+            monthlyFeeCents: readCents(
+              form,
+              'monthlyFee',
+              'o valor da mensalidade',
+            ),
+            paymentDay: readInteger(form, 'paymentDay', 'o dia do pagamento', {
+              min: 1,
+              max: 31,
+            }),
+            needsInvoice: form.get('needsInvoice') === 'on',
+          }
+        : // Sem mensalidade: valor, dia e NF anteriores ficam guardados.
+          {
             paymentDay: current?.paymentDay ?? 10,
             monthlyFeeCents: current?.monthlyFeeCents ?? 0,
             needsInvoice: current?.needsInvoice ?? false,
           }),
       hasContract,
+      chargesMonthly: hasContract
+        ? (current?.chargesMonthly ?? false)
+        : chargesMonthly,
       lessonIds: current?.lessonIds ?? [],
       notebookUrl: readOptionalUrl(form, 'notebookUrl'),
       notes: readText(form, 'notes'),
@@ -164,6 +181,39 @@ export function StudentFormPage({
   const paymentCount = current
     ? data.payments.filter((payment) => payment.studentId === current.id).length
     : 0;
+
+  /** Valor, vencimento e NF: com contrato e sem contrato com mensalidade. */
+  const paymentFields = (
+    <>
+      <Field label="Valor da mensalidade">
+        <MoneyInput
+          name="monthlyFee"
+          required
+          {...(initial.monthlyFeeCents === undefined
+            ? {}
+            : { defaultCents: initial.monthlyFeeCents })}
+        />
+      </Field>
+      <Field label="Dia do pagamento" hint="Dia do mês em que vence.">
+        <NumberStepper
+          label="dia do pagamento"
+          name="paymentDay"
+          min={1}
+          max={31}
+          required
+          defaultValue={initial.paymentDay ?? 10}
+        />
+      </Field>
+      <div className="span-2">
+        <Checkbox
+          name="needsInvoice"
+          label="Precisa de nota fiscal"
+          description="As mensalidades pagas entram na lista de notas a emitir."
+          defaultChecked={current?.needsInvoice ?? false}
+        />
+      </div>
+    </>
+  );
 
   return (
     <div className="page-narrow">
@@ -255,39 +305,42 @@ export function StudentFormPage({
                     defaultValue={initial.contractMonths ?? 6}
                   />
                 </Field>
-                <Field label="Valor da mensalidade">
-                  <MoneyInput
-                    name="monthlyFee"
-                    required
-                    {...(initial.monthlyFeeCents === undefined
-                      ? {}
-                      : { defaultCents: initial.monthlyFeeCents })}
-                  />
-                </Field>
-                <Field label="Dia do pagamento" hint="Dia do mês em que vence.">
-                  <NumberStepper
-                    label="dia do pagamento"
-                    name="paymentDay"
-                    min={1}
-                    max={31}
-                    required
-                    defaultValue={initial.paymentDay ?? 10}
-                  />
-                </Field>
-                <div className="span-2">
-                  <Checkbox
-                    name="needsInvoice"
-                    label="Precisa de nota fiscal"
-                    description="As mensalidades pagas entram na lista de notas a emitir."
-                    defaultChecked={current?.needsInvoice ?? false}
-                  />
-                </div>
+                {paymentFields}
               </div>
             ) : (
-              <p className="text-muted">
-                Aluno sem contrato não gera mensalidades. Ele aparece para
-                registrar aulas e acompanhar lições normalmente.
-              </p>
+              <>
+                <Checkbox
+                  name="chargesMonthly"
+                  label="Gera mensalidade"
+                  description="Marque se o aluno paga todo mês mesmo sem contrato."
+                  checked={chargesMonthly}
+                  onChange={setChargesMonthly}
+                />
+                {chargesMonthly ? (
+                  <div className="form-grid">
+                    <Field
+                      label="Início das mensalidades"
+                      hint="A primeira mensalidade é a deste mês."
+                    >
+                      <DateInput
+                        name="billingStart"
+                        required
+                        defaultValue={
+                          current?.hasContract === false
+                            ? current.billingStart
+                            : todayIso()
+                        }
+                      />
+                    </Field>
+                    {paymentFields}
+                  </div>
+                ) : (
+                  <p className="text-muted">
+                    Aluno sem mensalidade. Ele aparece para registrar aulas e
+                    acompanhar lições normalmente.
+                  </p>
+                )}
+              </>
             )}
           </section>
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   billingMonths,
   chargesForMonth,
@@ -126,6 +126,40 @@ describe('aluno', () => {
     // Acima do limite ou inválido: nada muda.
     expect(renewContract(data, 'aluno-1', 60)).toEqual(data);
     expect(renewContract(data, 'aluno-1', 0)).toEqual(data);
+  });
+
+  it('aluno sem contrato com mensalidade é cobrado desde o início, sem fim', () => {
+    // Início em agosto e contrato antigo guardado que terminaria em outubro:
+    // sem contrato, o fim do contrato não vale.
+    const student = makeStudent({
+      hasContract: false,
+      chargesMonthly: true,
+      billingStart: '2026-08-15',
+      contractStart: '2026-05-01',
+      contractMonths: 6,
+    });
+    expect(billingMonths(student, today)).toEqual([
+      '2026-08',
+      '2026-09',
+      '2026-10',
+      '2026-11',
+      '2026-12',
+    ]);
+    expect(contractState(student, today)).toEqual({ kind: 'none' });
+    const data = saveStudent(createInitialData(), student);
+    expect(
+      chargesForMonth(data.students, data, '2026-12', today),
+    ).toMatchObject([
+      { month: '2026-12', dueDate: '2026-12-10', status: 'pending' },
+    ]);
+    // Inativo: nada novo.
+    expect(billingMonths({ ...student, status: 'inactive' }, today)).toEqual(
+      [],
+    );
+    // Início depois de hoje: ainda nada.
+    expect(
+      billingMonths({ ...student, billingStart: '2027-01-01' }, today),
+    ).toEqual([]);
   });
 
   it('aluno sem contrato não gera mensalidade nem pede renovação', () => {
@@ -711,6 +745,10 @@ describe('lições', () => {
 });
 
 describe('estado', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('migra dados de versões anteriores para a atual', () => {
     // Registro como a versão 1 (1.0.x) gravava: sem férias nem renovação.
     const studentV1: Record<string, unknown> = { ...makeStudent() };
@@ -831,6 +869,33 @@ describe('estado', () => {
     expect(isAppData(v8)).toBe(false);
     expect(migrateAppData(8, v8)).toMatchObject({ timeOff: [] });
     expect(isAppData(migrateAppData(8, v8))).toBe(true);
+
+    // Versão 9: aluno sem contrato pode gerar mensalidade. Os já cadastrados
+    // continuam sem mensalidade; o início sugerido é o mês da atualização.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 20, 12));
+    const withoutFields = (student: Record<string, unknown>) => {
+      const copy = { ...student };
+      delete copy.chargesMonthly;
+      delete copy.billingStart;
+      return copy;
+    };
+    const v9 = {
+      ...(migrateAppData(8, v8) as Record<string, unknown>),
+      students: [
+        withoutFields({ ...makeStudent() }),
+        withoutFields({ ...makeStudent({ id: 'sem', hasContract: false }) }),
+      ],
+    };
+    expect(isAppData(v9)).toBe(false);
+    const fromV9 = migrateAppData(9, v9);
+    expect(isAppData(fromV9)).toBe(true);
+    expect(fromV9).toMatchObject({
+      students: [
+        { id: 'aluno-1', chargesMonthly: false, billingStart: '2026-09-01' },
+        { id: 'sem', chargesMonthly: false, billingStart: '2026-12-01' },
+      ],
+    });
 
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();

@@ -56,7 +56,9 @@ export function StudentBilling({
             {student.status === 'inactive'
               ? 'Aluno inativo não gera mensalidades novas.'
               : !student.hasContract
-                ? 'Aluno sem contrato não gera mensalidades.'
+                ? student.chargesMonthly
+                  ? 'As mensalidades aparecem a partir do mês de início das mensalidades.'
+                  : 'Aluno sem contrato e sem mensalidade. Para cobrar, edite o aluno e marque “Gera mensalidade”.'
                 : 'As mensalidades aparecem a partir do mês de início do contrato.'}
           </EmptyState>
         ) : (

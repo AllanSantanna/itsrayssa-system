@@ -25,7 +25,7 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
 | Área       | Funcionalidades                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Início     | Saudação, números do mês, mensalidades e pagamentos de escolas em aberto, aniversários nos próximos 30 dias, contratos para renovar (com a pergunta “Vai renovar?” e o lançamento da renovação), NF a emitir, últimas aulas e lembrete de backup                                                                                                                                                                                                                                                                           |
-| Alunos     | Cadastro com ou sem contrato (aluno sem contrato não gera mensalidade), manual ou importado do contrato em PDF (nome, telefone, e-mail, aniversário, início e duração do contrato, dia do pagamento, mensalidade, NF, caderno online, observações), busca e filtro                                                                                                                                                                                                                                                         |
+| Alunos     | Cadastro com ou sem contrato (sem contrato, gera mensalidade se a professora marcar), manual ou importado do contrato em PDF (nome, telefone, e-mail, aniversário, início e duração do contrato, dia do pagamento, mensalidade, NF, caderno online, observações), busca e filtro                                                                                                                                                                                                                                           |
 | Ficha      | Resumo com atalhos de WhatsApp, ligação e e-mail; abas de aulas, lições feitas e financeiro                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Aulas      | Relatório com tipo (aula normal, reposição, cancelamento), o que vimos, lições do catálogo, desempenho, português em aula, homework, tarefa, caderno e notas                                                                                                                                                                                                                                                                                                                                                               |
 | Lições     | Catálogo por material (várias lições de uma vez, uma por linha), lições escolhidas para cada aluno, uma a uma ou um material inteiro de uma vez (só elas aparecem para ele) e progresso de cada aluno, com a próxima lição sugerida                                                                                                                                                                                                                                                                                        |
@@ -41,6 +41,12 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
   4 níveis (Nenhum a Muito).
 - A mensalidade vence todo mês no dia informado, do mês de início até o mês do
   fim do contrato; aluno inativo não gera mensalidade nova.
+- Aluno sem contrato gera mensalidade só se a professora marcar “Gera
+  mensalidade” (pedido de 10/12/2026: há alunos sem contrato que pagam todo mês
+  e outros que não). Com a opção marcada, a mensalidade vence todo mês no dia
+  informado, do mês de início das mensalidades em diante, sem data de fim. Os
+  alunos sem contrato já cadastrados continuam sem mensalidade até ela marcar;
+  o início sugerido é o mês da atualização.
 - Férias valem para um mês inteiro: a mensalidade daquele mês não é cobrada,
   não entra no previsto nem conta como atraso. Pagar o mês desfaz as férias.
 - Renovar estende a duração do contrato atual (o início continua o mesmo,
@@ -50,7 +56,7 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
   inativo”.
 - Aluno sem contrato (itens 5 e 9 do pedido de 09/12/2026, lidos como o
   mesmo pedido) é um aluno de aulas avulsas ou vindo de escola: aparece para
-  registrar aulas e lições, mas não gera mensalidade.
+  registrar aulas e lições e gera mensalidade só com “Gera mensalidade”.
 - Férias da professora (pedido de 10/12/2026): no calendário do Financeiro,
   ela marca um período, do primeiro ao último dia, em que não dá aula. Vale
   para todos os alunos e só marca o calendário: as mensalidades não mudam

@@ -836,6 +836,55 @@ describe('aluno sem contrato', () => {
   });
 });
 
+describe('aluno sem contrato com mensalidade', () => {
+  it('marca "Gera mensalidade" e passa a ser cobrado todo mês', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/alunos/novo');
+    fireEvent.change(screen.getByLabelText('Nome do aluno'), {
+      target: { value: 'Aluna Mensal' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Sem contrato' }));
+    expect(
+      screen.queryByLabelText('Valor da mensalidade'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Gera mensalidade/ }));
+    // Início das mensalidades já vem com hoje; sem duração de contrato.
+    expect(
+      screen.getByLabelText('Início das mensalidades'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Duração do contrato (meses)'),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Valor da mensalidade'), {
+      target: { value: '35000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Aluna Mensal' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Sem contrato, desde/)).toBeInTheDocument();
+
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]).toMatchObject({
+      hasContract: false,
+      chargesMonthly: true,
+      billingStart: todayIso(),
+      monthlyFeeCents: 35000,
+    });
+
+    fireEvent.click(
+      within(mainNav()).getByRole('link', { name: 'Financeiro' }),
+    );
+    const region = await screen.findByRole('region', {
+      name: /^Mensalidades de/,
+    });
+    expect(
+      within(region).getByRole('link', { name: 'Aluna Mensal' }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('renovação de contrato', () => {
   it('pergunta no Início, guarda a resposta e lança a renovação', async () => {
     // Contrato de 6 meses que termina daqui a 10 dias.

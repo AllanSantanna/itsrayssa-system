@@ -20,7 +20,7 @@ import {
 } from '../modules/curriculum/model';
 import { isLessonReport, type LessonReport } from '../modules/lessons/model';
 import { isStudent, type Student } from '../modules/students/model';
-import { isIsoDateTime } from '../shared/dates/civilDate';
+import { isIsoDateTime, monthOf, todayIso } from '../shared/dates/civilDate';
 import type { StateSchema } from '../shared/storage/stateRepository';
 import { hasUniqueIds, isRecord } from '../shared/validation';
 
@@ -31,7 +31,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 9;
+export const APP_STATE_VERSION = 10;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -229,6 +229,18 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
     };
   },
   8: (data) => ({ ...data, timeOff: [] }),
+  // Aluno sem contrato pode pagar mensalidade (escolha da professora). Os já
+  // cadastrados continuam sem mensalidade até ela marcar; o início sugerido é
+  // o mês da atualização (sem atrasos de meses em que nada foi cobrado).
+  9: (data) => {
+    const monthStart = `${monthOf(todayIso())}-01`;
+    return mapStudents(data, (student) => ({
+      ...student,
+      chargesMonthly: false,
+      billingStart:
+        student.hasContract === false ? monthStart : student.contractStart,
+    }));
+  },
 };
 
 /**

@@ -75,6 +75,7 @@ retira dos relatórios que a citavam e dos alunos.
 | 7      | 1.1.0        | `Student.lessonIds` (lições escolhidas, uma a uma; os materiais marcados viram suas lições)                                                                                         |
 | 8      | 1.1.0        | `School` ganha contato, CNPJ, endereço, início da parceria (o mês do primeiro recebimento), valor combinado (começa 0: sem previsto), dia do pagamento (10), observações e situação |
 | 9      | 1.1.0        | `timeOff` (férias da professora; começa vazio)                                                                                                                                      |
+| 10     | (a publicar) | `Student.chargesMonthly` (começa `false`: nada muda) e `Student.billingStart` (sem contrato: o mês da atualização; com contrato: o início do contrato, sem uso)                     |
 
 As migrações ficam em `MIGRATIONS` ([appState.ts](../../src/app/appState.ts)),
 um passo por versão de origem, aplicados em sequência por `migrateAppData`.
@@ -94,7 +95,7 @@ Arquivo JSON `itsrayssa-backup-AAAA-MM-DD.json`:
 ```json
 {
   "kind": "itsrayssa-system/backup",
-  "version": 9,
+  "version": 10,
   "exportedAt": "2026-12-08T15:00:00.000Z",
   "data": {
     "students": [],
