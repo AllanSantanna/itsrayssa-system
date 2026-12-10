@@ -171,10 +171,4 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-/** Link do WhatsApp para o telefone (assume Brasil quando sem DDI). */
-export function whatsappUrl(phone: string): string | null {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length < 10) return null;
-  const full = digits.length <= 11 ? `55${digits}` : digits;
-  return `https://wa.me/${full}`;
-}
+export { whatsappUrl } from '../../shared/phone/phone';

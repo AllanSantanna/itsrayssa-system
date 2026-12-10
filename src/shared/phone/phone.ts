@@ -49,3 +49,11 @@ export function editPhone(
   if (before === 0) return formatPhone(digits);
   return formatPhone(digits.slice(0, before - 1) + digits.slice(before));
 }
+
+/** Link do WhatsApp para o telefone (assume Brasil quando sem DDI). */
+export function whatsappUrl(phone: string): string | null {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 10) return null;
+  const full = digits.length <= 11 ? `55${digits}` : digits;
+  return `https://wa.me/${full}`;
+}

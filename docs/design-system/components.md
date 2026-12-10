@@ -30,6 +30,7 @@ contexto (ex.: “Registrar pagamento: Ana, dezembro de 2026”).
 | Título da tela (h1, recebe o foco ao navegar) | `PageHeader` (com `back` e `actions`)                                                                                                    |
 | Bloco com título (h2)                         | `<section className="card">` com `aria-labelledby`                                                                                       |
 | Cabeçalho do cartão com ação ao lado          | `.card__header`                                                                                                                          |
+| Subtítulo de um bloco dentro do cartão        | `h3.card__subtitle`                                                                                                                      |
 | Indicadores numéricos                         | `StatCard` dentro de `<dl className="stat-grid">`                                                                                        |
 | Selo de situação (Pago, Atrasado, Inativo)    | `Badge` (`tone` + texto; nunca só cor)                                                                                                   |
 | Iniciais do aluno                             | `Avatar` (decorativo)                                                                                                                    |

@@ -13,7 +13,8 @@ src/
     students/          Cadastro (manual ou por contrato PDF), lista e ficha
     lessons/           Relatório de aula e histórico
     curriculum/        Catálogo de lições e progresso por aluno
-    billing/           Mensalidades, férias, escolas de inglês e notas fiscais
+    schools/           Cadastro, lista e ficha das escolas de inglês
+    billing/           Mensalidades, férias, pagamentos das escolas e notas fiscais
     dashboard/         Início: reúne o que pede ação
     settings/          Backup, restauração e proteção do armazenamento
   shared/

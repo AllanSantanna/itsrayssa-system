@@ -6,6 +6,9 @@ import { CurriculumPage } from '../modules/curriculum/CurriculumPage';
 import { DashboardPage } from '../modules/dashboard/DashboardPage';
 import { ReportFormPage } from '../modules/lessons/ReportFormPage';
 import { BackupImport } from '../modules/settings/BackupImport';
+import { SchoolFormPage } from '../modules/schools/SchoolFormPage';
+import { SchoolPage } from '../modules/schools/SchoolPage';
+import { SchoolsPage } from '../modules/schools/SchoolsPage';
 import { SettingsPage } from '../modules/settings/SettingsPage';
 import { StudentFormPage } from '../modules/students/StudentFormPage';
 import { StudentPage } from '../modules/students/StudentPage';
@@ -41,6 +44,8 @@ const fixedTitles: Partial<Record<Route['name'], string>> = {
   'student-edit': 'Editar aluno',
   'report-new': 'Registrar aula',
   'report-edit': 'Editar aula',
+  'school-new': 'Nova escola',
+  'school-edit': 'Editar escola',
 };
 
 /** Título da aba do navegador para a tela atual. */
@@ -51,9 +56,11 @@ function titleOf(route: Route, data: AppData | null): string {
       : route.name === 'report-edit'
         ? route.studentId
         : null;
+  const schoolId = route.name === 'school' ? route.id : null;
   const label =
     fixedTitles[route.name] ??
     data?.students.find((student) => student.id === studentId)?.name ??
+    data?.schools.find((school) => school.id === schoolId)?.name ??
     SECTIONS.find((section) => section.id === sectionOf(route))?.label;
   return label ? `${label} · ${APP_NAME}` : APP_NAME;
 }
@@ -103,6 +110,14 @@ function screenOf(
           reportId={route.reportId}
         />
       );
+    case 'schools':
+      return <SchoolsPage data={data} />;
+    case 'school-new':
+      return <SchoolFormPage data={data} commit={commit} schoolId={null} />;
+    case 'school-edit':
+      return <SchoolFormPage data={data} commit={commit} schoolId={route.id} />;
+    case 'school':
+      return <SchoolPage data={data} commit={commit} schoolId={route.id} />;
     case 'curriculum':
       return <CurriculumPage data={data} commit={commit} />;
     case 'billing':

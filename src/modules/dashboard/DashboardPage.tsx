@@ -4,8 +4,14 @@ import { AppLink } from '../../app/AppLink';
 import { useNavigation } from '../../app/navigation';
 import type { Commit } from '../../app/useAppState';
 import { ChargeList } from '../billing/ChargeList';
-import { SchoolReceiptList } from '../billing/SchoolIncome';
-import { schoolInvoicesToIssue } from '../billing/schools';
+import { SchoolChargeList, SchoolReceiptList } from '../billing/SchoolIncome';
+import {
+  addTotals,
+  openSchoolCharges,
+  schoolChargesForMonth,
+  schoolInvoicesToIssue,
+  schoolMonthTotals,
+} from '../billing/schools';
 import {
   chargesForMonth,
   invoicesToIssue,
@@ -62,10 +68,18 @@ export function DashboardPage({
   const today = todayIso(now);
   const month = monthOf(today);
   const active = data.students.filter((student) => student.status === 'active');
-  const totals = monthTotals(
-    chargesForMonth(data.students, data, month, today),
+  const totals = addTotals(
+    monthTotals(chargesForMonth(data.students, data, month, today)),
+    schoolMonthTotals(
+      schoolChargesForMonth(data.schools, data.schoolPayments, month, today),
+    ),
   );
   const open = openCharges(data.students, data, today);
+  const openSchools = openSchoolCharges(
+    data.schools,
+    data.schoolPayments,
+    today,
+  );
   const invoices = invoicesToIssue(data.students, data.payments);
   const schoolInvoices = schoolInvoicesToIssue(
     data.schools,
@@ -91,7 +105,11 @@ export function DashboardPage({
     .slice(0, PREVIEW);
   const names = new Map(data.students.map((student) => [student.id, student]));
   const pending =
-    open.length + invoices.length + schoolInvoices.length + contracts.length;
+    open.length +
+    openSchools.length +
+    invoices.length +
+    schoolInvoices.length +
+    contracts.length;
   const age = backupAge(data.lastBackupAt, now);
   const backupLate = age === null || age >= BACKUP_REMINDER_DAYS;
 
@@ -223,6 +241,17 @@ export function DashboardPage({
                   commit={commit}
                   show="both"
                 />
+              )}
+              {openSchools.length > 0 && (
+                <>
+                  <h3 className="card__subtitle">Escolas em aberto</h3>
+                  <SchoolChargeList
+                    charges={openSchools.slice(0, PREVIEW)}
+                    schools={data.schools}
+                    commit={commit}
+                    show="both"
+                  />
+                </>
               )}
             </section>
 

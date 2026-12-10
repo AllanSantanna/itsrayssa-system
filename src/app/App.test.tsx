@@ -518,48 +518,60 @@ describe('financeiro', () => {
 });
 
 describe('escolas de inglês', () => {
-  it('cadastra escola, registra recebimento com NF e exclui', async () => {
+  it('cadastra escola na aba Escolas, registra recebimento com NF e exclui', async () => {
     const repository = freshRepository();
-    await renderApp(repository, '/financeiro');
-    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar escola' }));
-    let dialog = await screen.findByRole('dialog', {
-      name: 'Nova escola',
-      hidden: true,
-    });
-    fireEvent.change(within(dialog).getByLabelText('Nome da escola'), {
+    await renderApp(repository, '/');
+    fireEvent.click(within(mainNav()).getByRole('link', { name: 'Escolas' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Escolas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma escola cadastrada')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Nova escola' }));
+    await screen.findByRole('heading', { level: 1, name: 'Nova escola' });
+
+    fireEvent.change(screen.getByLabelText('Nome da escola'), {
       target: { value: 'Escola Exemplo' },
     });
-    fireEvent.click(
-      within(dialog).getByRole('checkbox', {
-        name: /Precisa de nota fiscal/,
-        hidden: true,
-      }),
+    fireEvent.change(screen.getByLabelText(/^Contato responsável/), {
+      target: { value: 'Contato Exemplo' },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/^Valor combinado por mês/, { selector: 'input' }),
+      { target: { value: '120000' } },
     );
     fireEvent.click(
-      within(dialog).getByRole('button', {
-        name: 'Salvar escola',
-        hidden: true,
-      }),
+      screen.getByRole('checkbox', { name: /Precisa de nota fiscal/ }),
     );
+    const cnpj = screen.getByLabelText(/^CNPJ/);
+    fireEvent.change(cnpj, { target: { value: '11222333000182' } });
+    expect(cnpj).toHaveValue('11.222.333/0001-82');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar escola' }));
+    expect(await screen.findByText(/^Confira o CNPJ/)).toBeInTheDocument();
+    fireEvent.change(cnpj, { target: { value: '11222333000181' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar escola' }));
+
+    expect(await screen.findByText('Escola cadastrada.')).toBeInTheDocument();
     expect(
-      await screen.findByText('Escola Escola Exemplo cadastrada.'),
+      screen.getByRole('heading', { level: 1, name: 'Escola Exemplo' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('11.222.333/0001-81')).toBeInTheDocument();
+    const months = screen.getByRole('region', { name: 'Pagamentos por mês' });
+    expect(within(months).getAllByRole('listitem')).toHaveLength(1);
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Registrar recebimento' }),
     );
-    dialog = await screen.findByRole('dialog', {
+    const dialog = await screen.findByRole('dialog', {
       name: 'Registrar recebimento',
       hidden: true,
     });
-    // Com uma escola só, ela já vem escolhida.
     expect(within(dialog).getByLabelText('Escola')).not.toHaveValue('');
-    fireEvent.change(
+    // O valor combinado já vem preenchido.
+    expect(
       within(dialog).getByLabelText('Valor recebido', { selector: 'input' }),
-      { target: { value: '120000' } },
-    );
+    ).toHaveValue(formatCents(120000));
     fireEvent.change(within(dialog).getByLabelText(/^Descrição/), {
-      target: { value: 'Aulas de novembro' },
+      target: { value: 'Aulas do mês' },
     });
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Confirmar', hidden: true }),
@@ -570,36 +582,53 @@ describe('escolas de inglês', () => {
       ),
     ).toBeInTheDocument();
     expect(
+      within(months).getByText('Recebido', { selector: '.badge *, .badge' }),
+    ).toBeInTheDocument();
+    expect(
       within(mainNav()).getByRole('link', {
         name: 'Financeiro: 1 nota fiscal a emitir',
       }),
     ).toBeInTheDocument();
-    const invoices = screen.getByRole('region', {
-      name: 'Notas fiscais a emitir',
-    });
-    expect(within(invoices).getByText('Escola Exemplo')).toBeInTheDocument();
 
     let stored = await repository.load();
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.schools).toMatchObject([
+      {
+        name: 'Escola Exemplo',
+        contactName: 'Contato Exemplo',
+        cnpj: '11.222.333/0001-81',
+        monthlyFeeCents: 120000,
+        paymentDay: 10,
+        needsInvoice: true,
+        status: 'active',
+      },
+    ]);
     expect(stored.data.schoolPayments).toMatchObject([
       {
         amountCents: 120000,
-        description: 'Aulas de novembro',
+        description: 'Aulas do mês',
         invoiceIssued: false,
       },
     ]);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    await screen.findByRole('heading', { level: 1, name: 'Editar escola' });
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir escola' }));
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Excluir Escola Exemplo?',
+      hidden: true,
+    });
+    expect(
+      within(confirm).getByText(/^O cadastro e 1 recebimento registrado/),
+    ).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Excluir escola: Escola Exemplo' }),
-    );
-    fireEvent.click(
-      await screen.findByRole('button', {
+      within(confirm).getByRole('button', {
         name: 'Excluir escola',
         hidden: true,
       }),
     );
     expect(
-      await screen.findByText('Escola Escola Exemplo excluída.'),
+      await screen.findByText('Escola Exemplo foi excluída.'),
     ).toBeInTheDocument();
     stored = await repository.load();
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');

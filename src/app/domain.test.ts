@@ -11,10 +11,20 @@ import {
   openCharges,
 } from '../modules/billing/model';
 import {
+  addTotals,
+  chargesOfSchool,
+  openSchoolCharges,
   receiptsTotal,
+  schoolChargesForMonth,
   schoolInvoicesToIssue,
+  schoolMonthTotals,
   schoolReceiptsForMonth,
 } from '../modules/billing/schools';
+import {
+  formatCnpj,
+  isValidCnpj,
+  matchesSchoolSearch,
+} from '../modules/schools/model';
 import {
   groupByMaterial,
   lessonsDone,
@@ -29,7 +39,7 @@ import {
   upcomingBirthdays,
   whatsappUrl,
 } from '../modules/students/model';
-import { makeReport, makeStudent } from '../test/fixtures';
+import { makeReport, makeSchool, makeStudent } from '../test/fixtures';
 import {
   APP_STATE_VERSION,
   createInitialData,
@@ -356,7 +366,7 @@ describe('mensalidades', () => {
 });
 
 describe('escolas de inglês', () => {
-  const school = { id: 'escola-1', name: 'Escola Exemplo', needsInvoice: true };
+  const school = makeSchool();
   const payment = {
     id: 'rec-1',
     schoolId: 'escola-1',
@@ -408,6 +418,134 @@ describe('escolas de inglês', () => {
     expect(data.schools).toEqual([]);
     expect(data.schoolPayments).toEqual([]);
     expect(isAppData(data)).toBe(true);
+  });
+
+  it('calcula o pagamento previsto, a situação e os atrasos', () => {
+    let data = saveSchool(createInitialData(), school);
+    // Outubro e novembro sem recebimento, dezembro vence dia 5 (já passou).
+    expect(
+      chargesOfSchool(school, data.schoolPayments, today).map((charge) => [
+        charge.month,
+        charge.status,
+      ]),
+    ).toEqual([
+      ['2026-12', 'late'],
+      ['2026-11', 'late'],
+      ['2026-10', 'late'],
+    ]);
+    data = saveSchoolPayment(data, { ...payment, month: '2026-10' });
+    data = saveSchoolPayment(data, {
+      ...payment,
+      id: 'rec-2',
+      month: '2026-11',
+      amountCents: 60000,
+    });
+    data = saveSchoolPayment(data, {
+      ...payment,
+      id: 'rec-3',
+      month: '2026-11',
+      amountCents: 60000,
+    });
+    const november = schoolChargesForMonth(
+      data.schools,
+      data.schoolPayments,
+      '2026-11',
+      today,
+    );
+    expect(november).toMatchObject([
+      { status: 'paid', receivedCents: 120000, expectedCents: 120000 },
+    ]);
+    expect(november[0]!.receipts).toHaveLength(2);
+
+    // Dezembro ainda não venceu no dia 3.
+    expect(
+      schoolChargesForMonth(
+        data.schools,
+        data.schoolPayments,
+        '2026-12',
+        '2026-12-03',
+      )[0]!.status,
+    ).toBe('pending');
+    expect(
+      openSchoolCharges(data.schools, data.schoolPayments, today).map(
+        (charge) => charge.month,
+      ),
+    ).toEqual(['2026-12']);
+
+    const totals = schoolMonthTotals(
+      schoolChargesForMonth(
+        data.schools,
+        data.schoolPayments,
+        '2026-12',
+        today,
+      ),
+    );
+    expect(totals).toEqual({
+      expectedCents: 120000,
+      receivedCents: 0,
+      openCents: 120000,
+      lateCount: 1,
+    });
+    expect(addTotals(totals, totals).openCents).toBe(240000);
+  });
+
+  it('sem valor combinado ou inativa, a escola não tem previsto nem atraso', () => {
+    let data = saveSchool(
+      createInitialData(),
+      makeSchool({ monthlyFeeCents: 0 }),
+    );
+    expect(openSchoolCharges(data.schools, data.schoolPayments, today)).toEqual(
+      [],
+    );
+    data = saveSchoolPayment(data, payment);
+    expect(
+      schoolChargesForMonth(
+        data.schools,
+        data.schoolPayments,
+        '2026-12',
+        today,
+      ),
+    ).toMatchObject([{ status: 'paid', receivedCents: 120000 }]);
+
+    data = saveSchool(data, makeSchool({ status: 'inactive' }));
+    expect(openSchoolCharges(data.schools, data.schoolPayments, today)).toEqual(
+      [],
+    );
+    // O que já foi recebido continua aparecendo no mês.
+    expect(
+      schoolChargesForMonth(
+        data.schools,
+        data.schoolPayments,
+        '2026-12',
+        today,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('formata e confere o CNPJ e busca escolas', () => {
+    expect(formatCnpj('11222333000181')).toBe('11.222.333/0001-81');
+    expect(formatCnpj('1122')).toBe('11.22');
+    expect(isValidCnpj('11.222.333/0001-81')).toBe(true);
+    expect(isValidCnpj('11.222.333/0001-82')).toBe(false);
+    expect(isValidCnpj('11.111.111/1111-11')).toBe(false);
+    expect(isValidCnpj('1122233300018')).toBe(false);
+    expect(matchesSchoolSearch(school, 'contato')).toBe(true);
+    expect(matchesSchoolSearch(school, '93000')).toBe(true);
+    expect(matchesSchoolSearch(school, 'outra')).toBe(false);
+  });
+
+  it('recusa escola com dados inválidos', () => {
+    const base = createInitialData();
+    expect(isAppData({ ...base, schools: [school] })).toBe(true);
+    expect(
+      isAppData({ ...base, schools: [{ ...school, paymentDay: 32 }] }),
+    ).toBe(false);
+    expect(
+      isAppData({ ...base, schools: [{ ...school, monthlyFeeCents: -1 }] }),
+    ).toBe(false);
+    expect(
+      isAppData({ ...base, schools: [{ ...school, status: 'pausada' }] }),
+    ).toBe(false);
   });
 
   it('recusa recebimento de escola inexistente', () => {
@@ -575,6 +713,46 @@ describe('estado', () => {
       students: [{ lessonIds: ['l2'] }],
     });
     expect(isAppData(migrateAppData(6, v6))).toBe(true);
+
+    // Versão 7: escolas ganham contato, valor combinado e situação.
+    const v7 = {
+      ...(fromV5 as object),
+      schools: [{ id: 'e1', name: 'Escola Exemplo', needsInvoice: true }],
+      schoolPayments: [
+        {
+          id: 'p1',
+          schoolId: 'e1',
+          month: '2026-11',
+          amountCents: 1,
+          receivedOn: '2026-11-10',
+          description: '',
+          invoiceIssued: false,
+        },
+        {
+          id: 'p2',
+          schoolId: 'e1',
+          month: '2026-09',
+          amountCents: 1,
+          receivedOn: '2026-09-10',
+          description: '',
+          invoiceIssued: false,
+        },
+      ],
+    };
+    const fromV7 = migrateAppData(7, v7);
+    expect(isAppData(fromV7)).toBe(true);
+    expect(fromV7).toMatchObject({
+      schools: [
+        {
+          id: 'e1',
+          contactName: '',
+          startDate: '2026-09-01',
+          monthlyFeeCents: 0,
+          paymentDay: 10,
+          status: 'active',
+        },
+      ],
+    });
 
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();

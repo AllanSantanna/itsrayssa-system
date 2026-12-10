@@ -22,8 +22,19 @@ import { ChargeList } from './ChargeList';
 import { IncomeChart } from './IncomeChart';
 import { monthlyIncome } from './income';
 import { PaymentCalendar } from './PaymentCalendar';
-import { SchoolIncome, SchoolReceiptList } from './SchoolIncome';
-import { receiptsTotal, schoolInvoicesToIssue } from './schools';
+import {
+  SchoolChargeList,
+  SchoolIncome,
+  SchoolReceiptList,
+} from './SchoolIncome';
+import {
+  addTotals,
+  openSchoolCharges,
+  receiptsTotal,
+  schoolChargesForMonth,
+  schoolInvoicesToIssue,
+  schoolMonthTotals,
+} from './schools';
 import {
   CHARGE_FILTERS,
   chargesForMonth,
@@ -72,7 +83,12 @@ export function BillingPage({
   const today = todayIso();
   const month = requested ?? monthOf(today);
   const charges = chargesForMonth(data.students, data, month, today);
-  const totals = monthTotals(charges);
+  const totals = addTotals(
+    monthTotals(charges),
+    schoolMonthTotals(
+      schoolChargesForMonth(data.schools, data.schoolPayments, month, today),
+    ),
+  );
   const counts = countByFilter(charges);
   const visible = filterCharges(charges, filter, term, order);
   const filterOptions = CHARGE_FILTERS.map((value) => ({
@@ -82,6 +98,11 @@ export function BillingPage({
   const earlier = openCharges(data.students, data, today).filter(
     (charge) => charge.month < month,
   );
+  const earlierSchools = openSchoolCharges(
+    data.schools,
+    data.schoolPayments,
+    today,
+  ).filter((charge) => charge.month < month);
   const invoices = invoicesToIssue(data.students, data.payments);
   const schoolInvoices = schoolInvoicesToIssue(
     data.schools,
@@ -237,11 +258,21 @@ export function BillingPage({
             </>
           )}
         </section>
-        <SchoolIncome data={data} commit={commit} month={month} />
-        {earlier.length > 0 && (
+        <SchoolIncome data={data} commit={commit} month={month} today={today} />
+        {(earlier.length > 0 || earlierSchools.length > 0) && (
           <section className="card" aria-labelledby="billing-earlier">
             <h2 id="billing-earlier">Em aberto de meses anteriores</h2>
-            <ChargeList charges={earlier} commit={commit} show="both" />
+            {earlier.length > 0 && (
+              <ChargeList charges={earlier} commit={commit} show="both" />
+            )}
+            {earlierSchools.length > 0 && (
+              <SchoolChargeList
+                charges={earlierSchools}
+                schools={data.schools}
+                commit={commit}
+                show="both"
+              />
+            )}
           </section>
         )}
         <section

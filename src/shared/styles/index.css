@@ -140,7 +140,7 @@ a {
 }
 .bottom-nav ul {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .bottom-nav a {
   display: flex;
@@ -161,6 +161,16 @@ a {
   width: 52px;
   height: 28px;
   border-radius: var(--radius-pill);
+}
+/* Seis itens em telas de 320 px: sem folga lateral, os rótulos não se tocam. */
+@media (max-width: 359px) {
+  .bottom-nav a {
+    padding-inline: 0;
+    font-size: calc(var(--text-xs) - 1px);
+  }
+  .bottom-nav a > span:first-child {
+    width: 44px;
+  }
 }
 .bottom-nav a[aria-current='page'] {
   color: var(--color-primary-text);
@@ -400,6 +410,12 @@ a {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+/* Subtítulo dentro de um cartão (ex.: "Valores recebidos"). */
+.card__subtitle {
+  font-size: var(--text-md);
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-semibold);
 }
 .card__actions {
   display: flex;
@@ -1677,6 +1693,10 @@ textarea.control {
 }
 .capitalize {
   display: inline-block;
+}
+/* Título de linha em maiúscula inicial continua numa linha própria. */
+.list-row__title.capitalize {
+  display: block;
 }
 .list-row__meta {
   overflow-wrap: anywhere;

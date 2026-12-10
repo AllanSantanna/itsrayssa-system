@@ -22,15 +22,16 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
 
 ## O que o sistema faz
 
-| Área       | Funcionalidades                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Início     | Saudação, números do mês, mensalidades em aberto, aniversários nos próximos 30 dias, contratos para renovar (com a pergunta “Vai renovar?” e o lançamento da renovação), NF a emitir, últimas aulas e lembrete de backup                                                                                                                                                                                                          |
-| Alunos     | Cadastro com ou sem contrato (aluno sem contrato não gera mensalidade), manual ou importado do contrato em PDF (nome, telefone, e-mail, aniversário, início e duração do contrato, dia do pagamento, mensalidade, NF, caderno online, observações), busca e filtro                                                                                                                                                                |
-| Ficha      | Resumo com atalhos de WhatsApp, ligação e e-mail; abas de aulas, lições feitas e financeiro                                                                                                                                                                                                                                                                                                                                       |
-| Aulas      | Relatório com tipo (aula normal, reposição, cancelamento), o que vimos, lições do catálogo, desempenho, português em aula, homework, tarefa, caderno e notas                                                                                                                                                                                                                                                                      |
-| Lições     | Catálogo por material (várias lições de uma vez, uma por linha), lições escolhidas para cada aluno, uma a uma ou um material inteiro de uma vez (só elas aparecem para ele) e progresso de cada aluno, com a próxima lição sugerida                                                                                                                                                                                               |
-| Financeiro | Gráfico do que entrou nos últimos 12 meses (alunos e escolas, com tabela), mensalidades do mês calculadas pelo contrato (em lista com busca, filtros e ordenação, ou em calendário de vencimentos), registro de pagamento ou de férias (mês sem cobrança), atrasos de meses anteriores e notas fiscais a emitir (com contador no menu), e valores recebidos de escolas de inglês (cadastro de escolas, recebimentos por mês e NF) |
-| Ajustes    | Backup, restauração e proteção do armazenamento; tema claro ou escuro                                                                                                                                                                                                                                                                                                                                                             |
+| Área       | Funcionalidades                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Início     | Saudação, números do mês, mensalidades e pagamentos de escolas em aberto, aniversários nos próximos 30 dias, contratos para renovar (com a pergunta “Vai renovar?” e o lançamento da renovação), NF a emitir, últimas aulas e lembrete de backup                                                                                                                                                                                                        |
+| Alunos     | Cadastro com ou sem contrato (aluno sem contrato não gera mensalidade), manual ou importado do contrato em PDF (nome, telefone, e-mail, aniversário, início e duração do contrato, dia do pagamento, mensalidade, NF, caderno online, observações), busca e filtro                                                                                                                                                                                      |
+| Ficha      | Resumo com atalhos de WhatsApp, ligação e e-mail; abas de aulas, lições feitas e financeiro                                                                                                                                                                                                                                                                                                                                                             |
+| Aulas      | Relatório com tipo (aula normal, reposição, cancelamento), o que vimos, lições do catálogo, desempenho, português em aula, homework, tarefa, caderno e notas                                                                                                                                                                                                                                                                                            |
+| Lições     | Catálogo por material (várias lições de uma vez, uma por linha), lições escolhidas para cada aluno, uma a uma ou um material inteiro de uma vez (só elas aparecem para ele) e progresso de cada aluno, com a próxima lição sugerida                                                                                                                                                                                                                     |
+| Escolas    | Cadastro das escolas de inglês (nome, contato responsável, telefone, e-mail, CNPJ, endereço, valor combinado, dia do pagamento, início da parceria, NF, observações e situação), busca e filtro; ficha com atalhos de contato, situação de cada mês e valores recebidos                                                                                                                                                                                 |
+| Financeiro | Gráfico do que entrou nos últimos 12 meses (alunos e escolas, com tabela), números do mês somando alunos e escolas, mensalidades do mês calculadas pelo contrato (em lista com busca, filtros e ordenação, ou em calendário de vencimentos), registro de pagamento ou de férias (mês sem cobrança), pagamentos das escolas no mês (previsto, a vencer, atrasado, recebido), atrasos de meses anteriores e notas fiscais a emitir (com contador no menu) |
+| Ajustes    | Backup, restauração e proteção do armazenamento; tema claro ou escuro                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### Interpretações a confirmar com a professora (hipóteses)
 
@@ -50,9 +51,14 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
 - Aluno sem contrato (itens 5 e 9 do pedido de 09/12/2026, lidos como o
   mesmo pedido) é um aluno de aulas avulsas ou vindo de escola: aparece para
   registrar aulas e lições, mas não gera mensalidade.
-- Escola de inglês paga um valor por mês que a professora registra quando
-  recebe (pode haver mais de um recebimento no mês). Não há valor previsto nem
-  atraso para escolas, e o aluno da escola não precisa estar ligado a ela.
+- Escolas (confirmado em 09/12/2026): a aba Escolas cadastra cada escola
+  com os dados dela, como a de alunos. Com valor combinado, a escola tem
+  pagamento previsto todo mês, do início da parceria em diante, no dia
+  informado; sem recebimento depois desse dia, aparece como atrasada. Sem
+  valor combinado (o valor muda todo mês), não há previsto nem atraso: só os
+  recebimentos registrados. Pode haver mais de um recebimento no mês; qualquer
+  recebimento marca o mês como recebido. Escola inativa não gera pagamento
+  previsto. Por enquanto, alunos não ficam ligados a uma escola.
 - “Lições não vão para o aluno automaticamente” (item 1 do pedido de
   09/12/2026, confirmado em 09/12/2026): a professora cadastra as lições na aba
   Lições e escolhe, na ficha de cada aluno, quais lições ele faz. Só elas
@@ -65,7 +71,7 @@ abrir o sistema sabendo o que pede ação (pagamentos, aniversários, contratos)
 ## Dados pessoais
 
 O sistema guarda dados pessoais de alunos (nome, contato, e-mail, aniversário,
-pagamentos). Compromissos desta base:
+pagamentos) e o nome e o contato da pessoa responsável em cada escola. Compromissos desta base:
 
 - Os dados ficam no aparelho e não são enviados a nenhum serviço.
 - O arquivo de backup contém todos os dados e deve ser guardado em local privado.

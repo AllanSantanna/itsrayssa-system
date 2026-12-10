@@ -3,7 +3,8 @@
  * `AppData` e nunca alteram o original. As telas os aplicam com `commit`.
  */
 import type { PaymentRecord, VacationMonth } from '../modules/billing/model';
-import type { School, SchoolPayment } from '../modules/billing/schools';
+import type { SchoolPayment } from '../modules/billing/schools';
+import type { School } from '../modules/schools/model';
 import type { CurriculumLesson } from '../modules/curriculum/model';
 import { nextOrder } from '../modules/curriculum/model';
 import type { LessonReport } from '../modules/lessons/model';

@@ -5,11 +5,10 @@ import {
   type VacationMonth,
 } from '../modules/billing/model';
 import {
-  isSchool,
   isSchoolPayment,
-  type School,
   type SchoolPayment,
 } from '../modules/billing/schools';
+import { isSchool, type School } from '../modules/schools/model';
 import {
   isCurriculumLesson,
   type CurriculumLesson,
@@ -27,7 +26,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 7;
+export const APP_STATE_VERSION = 8;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -184,6 +183,39 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
         )
         .map((lesson) => lesson.id),
     }));
+  },
+  // Aba Escolas: dados da escola, valor e dia de pagamento. Escolas antigas
+  // ficam sem valor fixo (sem previsto), começando no primeiro recebimento.
+  7: (data) => {
+    const payments = (
+      Array.isArray(data.schoolPayments) ? data.schoolPayments : []
+    ).filter(isRecord);
+    const schools = Array.isArray(data.schools) ? data.schools : [];
+    return {
+      ...data,
+      schools: schools.map((school: unknown) => {
+        if (!isRecord(school)) return school;
+        const first = payments
+          .filter((payment) => payment.schoolId === school.id)
+          .map((payment) => payment.month)
+          .filter((month): month is string => typeof month === 'string')
+          .sort()[0];
+        return {
+          ...school,
+          contactName: '',
+          phone: '',
+          email: '',
+          cnpj: '',
+          address: '',
+          startDate: `${first ?? '2026-01'}-01`,
+          monthlyFeeCents: 0,
+          paymentDay: 10,
+          notes: '',
+          status: 'active',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        };
+      }),
+    };
   },
 };
 
