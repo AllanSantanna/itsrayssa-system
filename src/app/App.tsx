@@ -20,6 +20,7 @@ import { createIndexedDbRepository } from '../shared/storage/indexedDbRepository
 import type { StateRepository } from '../shared/storage/stateRepository';
 import { appStateSchema, DATABASE_NAME, type AppData } from './appState';
 import { Navigation, TopBar, type NavAlert } from './Navigation';
+import { SeasonGarland } from './seasons/SeasonGarland';
 import { NavigationContext } from './navigation';
 import {
   APP_NAME,
@@ -156,6 +157,7 @@ export function App({
   const { route, navigate, flash, dismissFlash } = useRouter();
   const navigation = useMemo(() => ({ route, navigate }), [route, navigate]);
   const data = hydration.status === 'ready' ? hydration.data : null;
+  const alerts = data ? navAlertsOf(data) : null;
   const whatsNew = useWhatsNew({
     ready: data !== null,
     hasData: (data?.students.length ?? 0) > 0,
@@ -219,11 +221,10 @@ export function App({
       <a href="#conteudo" className="skip-link">
         Pular para o conteúdo
       </a>
-      <TopBar />
-      {hydration.status === 'ready' && (
-        <Navigation alerts={navAlertsOf(hydration.data)} />
-      )}
+      <TopBar alerts={alerts} />
+      {alerts && <Navigation alerts={alerts} />}
       <main id="conteudo" className="app-main" tabIndex={-1}>
+        <SeasonGarland />
         {saveProblem && <SaveProblemNotice problem={saveProblem} />}
         {flash && (
           <div className="flash">

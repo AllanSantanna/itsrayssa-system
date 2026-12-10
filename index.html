@@ -8,16 +8,18 @@
       name="description"
       content="Acompanhamento de alunos, aulas e mensalidades."
     />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>ItsRayssa System</title>
     <script>
-      // Aplica o tema antes da primeira pintura (sem piscar). Mesma chave de
-      // src/shared/theme/theme.ts.
+      // Aplica o modo e a paleta antes da primeira pintura (sem piscar).
+      // Mesmas chaves de src/shared/theme/theme.ts.
       (function () {
         var theme = null;
+        var palette = null;
         try {
           theme = localStorage.getItem('itsrayssa-system:theme');
+          palette = localStorage.getItem('itsrayssa-system:palette');
         } catch (error) {}
         if (theme !== 'light' && theme !== 'dark')
           theme =
@@ -26,6 +28,8 @@
               ? 'dark'
               : 'light';
         document.documentElement.dataset.theme = theme;
+        if (palette === 'rayssa')
+          document.documentElement.dataset.palette = palette;
       })();
     </script>
   </head>

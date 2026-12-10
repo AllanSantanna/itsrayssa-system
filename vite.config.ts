@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
       ...(pages ? [pagesFallback()] : []),
       VitePWA({
         registerType: 'prompt',
-        includeAssets: ['icons/icon.svg'],
+        includeAssets: ['icons/icon.svg', 'icons/favicon.svg'],
         manifest: {
           id: base,
           name: 'ItsRayssa System',

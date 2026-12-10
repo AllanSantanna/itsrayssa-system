@@ -43,7 +43,6 @@ const paths = {
   circle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
   sparkle:
     'M12 3v4m0 10v4M3 12h4m10 0h4M6.3 6.3l2.1 2.1m7.2 7.2 2.1 2.1m0-11.4-2.1 2.1m-7.2 7.2-2.1 2.1',
-  monogram: 'M8 19V5h5a4 4 0 0 1 0 8H8m5 0 4 6',
 } as const;
 
 export type IconName = keyof typeof paths;

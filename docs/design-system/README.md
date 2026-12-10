@@ -1,13 +1,14 @@
 # Design system
 
-Tema claro, com azul na ação principal. CSS próprio, sem biblioteca de
+Modos claro e escuro, cada um com duas paletas: Padrão (índigo na ação
+principal) e Rayssa (roxo da marca). CSS próprio, sem biblioteca de
 componentes nem framework de utilitários. Todos os valores visuais vêm de
 [tokens.css](../../src/shared/styles/tokens.css); as regras ficam em
 [index.css](../../src/shared/styles/index.css).
 
 | Assunto                             | Documento                          |
 | ----------------------------------- | ---------------------------------- |
-| Paleta, contraste e uso das cores   | [Cores](colors.md)                 |
+| Paletas, contraste e uso das cores  | [Cores](colors.md)                 |
 | Família, tamanhos e hierarquia      | [Tipografia](typography.md)        |
 | Espaçamentos, medidas e raios       | [Espaçamento](spacing.md)          |
 | Componentes e qual controle usar    | [Catálogo](components.md)          |

@@ -1,11 +1,16 @@
 /*
  * Tokens oficiais do ItsRayssa System. Única fonte de cores, espaçamentos,
  * tipografia e medidas. Nenhum outro CSS declara cor literal
- * (`npm run standards:check` verifica). Contraste dos dois temas em
+ * (`npm run standards:check` verifica). Contraste de cada paleta em
  * docs/design-system/colors.md.
  *
- * Tema claro em :root; tema escuro em :root[data-theme='dark'] (definido
- * antes da primeira pintura pelo script de index.html).
+ * Dois eixos independentes, definidos antes da primeira pintura pelo script
+ * de index.html:
+ * - modo: claro em :root; escuro em :root[data-theme='dark'];
+ * - paleta: Padrão sem atributo; Rayssa em :root[data-palette='rayssa'].
+ * A paleta Rayssa redefine só as cores de marca e superfície; estados (sucesso,
+ * alerta, erro, destaque) vêm da paleta Padrão. O bloco escuro da Rayssa
+ * declara os mesmos tokens do claro (tokens.test.ts verifica).
  */
 :root {
   color-scheme: light;
@@ -31,6 +36,46 @@
   --color-hero-start: #4f46e5;
   --color-hero-end: #7c3aed;
   --color-on-hero: #ffffff;
+
+  /* Logo de balões (igual ao do site itsrayssarocha) */
+  --color-logo-primary: #a65049;
+  --color-logo-secondary: #e7ebe2;
+  --color-logo-secondary-stroke: #6c715f;
+  --color-logo-lines: #fffdfa;
+
+  /* Enfeites de época (Natal, Carnaval, Páscoa, São João). Só decoram: o
+   * desenho tem contorno (--color-border-strong) e não depende do contraste
+   * de cada cor. Iguais nas duas paletas e nos dois modos. */
+  --color-season-red: #d62839;
+  --color-season-gold: #f2b705;
+  --color-season-green: #1f8a4c;
+  --color-season-blue: #2f6fdb;
+  --color-season-magenta: #d63384;
+  --color-season-teal: #14a3a3;
+  --color-season-purple: #7b3fbf;
+  --color-season-pink: #f6a6c1;
+  --color-season-mint: #9fe0c4;
+  --color-season-lilac: #c3a6f0;
+  --color-season-yellow: #ffd966;
+  --color-season-white: #ffffff;
+  --color-season-straw: #e2b45a;
+  --color-season-socket: #3c4a3f;
+  --color-season-orange: #f28c28;
+  --color-season-wood: #8a5a2b;
+  --color-season-mask-hole: #3b1d63;
+
+  /* Kiwi, o mascote (igual nas duas paletas; ajuste só no modo escuro) */
+  --color-kiwi-body: #9b6b43;
+  --color-kiwi-outline: #5b3a22;
+  --color-kiwi-feather: #7a5233;
+  --color-kiwi-legs: #c58b5c;
+  --color-kiwi-beak: #d9b48a;
+  --color-kiwi-eye: #2a1a10;
+  --color-kiwi-eye-shine: #ffffff;
+  --color-kiwi-cheek: #f4a7b9;
+  --color-kiwi-cap: #4a2a66;
+  --color-kiwi-cap-shade: #2a1638;
+  --color-kiwi-tassel: #e0a820;
 
   /* Estados: sempre acompanhados de texto ou ícone */
   --color-success: #047857;
@@ -114,6 +159,18 @@
   --color-hero-end: #6d28d9;
   --color-on-hero: #ffffff;
 
+  --color-logo-primary: #994d45;
+  --color-logo-secondary: #30392d;
+  --color-logo-secondary-stroke: #becbad;
+  --color-logo-lines: #fffdfa;
+
+  --color-kiwi-body: #a8764b;
+  --color-kiwi-outline: #3a2414;
+  --color-kiwi-legs: #d29a6a;
+  --color-kiwi-beak: #e3c29b;
+  --color-kiwi-cap: #6a3f8f;
+  --color-kiwi-tassel: #f0bd3a;
+
   --color-success: #4ade80;
   --color-success-soft: #11291f;
   --color-warning: #fbbf24;
@@ -128,4 +185,64 @@
 
   --color-backdrop: #000000a6;
   --color-shadow: #00000066;
+}
+
+/* Paleta Rayssa (cores da marca Inglês com Rayssa): roxo na ação principal,
+ * verde-água e rosa só no cartão de boas-vindas e no logo. */
+:root[data-palette='rayssa'] {
+  --color-background: #fbf7f1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f5eef7;
+  --color-border: #ebe2ec;
+  --color-border-strong: #8f7f96;
+  --color-foreground: #21122a;
+  --color-muted: #66566d;
+
+  --color-primary: #542464;
+  --color-primary-hover: #431b50;
+  --color-primary-soft: #f4eaf7;
+  --color-primary-text: #542464;
+  --color-on-primary: #ffffff;
+  --color-focus: #542464;
+
+  --color-hero-start: #ace4dc;
+  --color-hero-end: #fcdcdc;
+  --color-on-hero: #542464;
+
+  --color-logo-primary: #542464;
+  --color-logo-secondary: #ace4dc;
+  --color-logo-secondary-stroke: #4f8f86;
+  --color-logo-lines: #fcf4e4;
+
+  --color-chart-students: #86449e;
+  --color-chart-schools: #0f8c7c;
+}
+
+:root[data-palette='rayssa'][data-theme='dark'] {
+  --color-background: #120d16;
+  --color-surface: #1b1420;
+  --color-surface-muted: #261d2c;
+  --color-border: #30263a;
+  --color-border-strong: #7f6f88;
+  --color-foreground: #f4eef6;
+  --color-muted: #b6a8bd;
+
+  --color-primary: #c9a3d9;
+  --color-primary-hover: #dcc1e7;
+  --color-primary-soft: #33213d;
+  --color-primary-text: #dcc1e7;
+  --color-on-primary: #120d16;
+  --color-focus: #dcc1e7;
+
+  --color-hero-start: #1e4a45;
+  --color-hero-end: #4a2152;
+  --color-on-hero: #fcf4e4;
+
+  --color-logo-primary: #8a4ca3;
+  --color-logo-secondary: #1e4a45;
+  --color-logo-secondary-stroke: #7cc9bd;
+  --color-logo-lines: #fcf4e4;
+
+  --color-chart-students: #9457b0;
+  --color-chart-schools: #3db3a1;
 }

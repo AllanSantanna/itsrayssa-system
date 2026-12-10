@@ -21,6 +21,12 @@ Meta: WCAG 2.2 nível AA.
 - Ícones são decorativos (`aria-hidden`); botões só com ícone precisam de
   `aria-label` (ex.: "Aumentar dia do pagamento" no `NumberStepper`).
 - `prefers-reduced-motion: reduce` desliga animações e transições.
+  **Exceção (10/12/2026):** o Kiwi continua animado quando a pessoa escolhe
+  “Sempre animado” em Configurações > Aparência (`data-motion="always"`, que a
+  regra global de [index.css](../../src/shared/styles/index.css) exclui). É uma
+  escolha explícita e reversível; o padrão, “Seguir o aparelho”, mantém o Kiwi
+  parado. Motivo: no Windows, desligar “Efeitos de animação” (comum para deixar
+  o computador mais leve) ativa essa preferência em todos os sites.
 - Contraste conferido em [cores](colors.md).
 
 Testing Library verifica papéis, nomes, descrições e foco. Não há auditoria

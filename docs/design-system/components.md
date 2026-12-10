@@ -19,9 +19,67 @@ internos usam `AppLink` ([src/app/AppLink.tsx](../../src/app/AppLink.tsx)).
 | Confirmar exclusão ou substituição  | `ConfirmDialog`                                                  | Foco inicial em Cancelar, Esc cancela, foco volta ao gatilho     |
 | Formulário curto sobre a tela       | `Modal`                                                          | Registrar pagamento, editar lição                                |
 | Trocar tema claro/escuro            | `ThemeToggle`                                                    | Já presente na barra superior e na lateral                       |
+| Trocar a paleta de cores            | `PaletteChoice`                                                  | Já presente em Configurações > Aparência                         |
+| Avisos do mascote                   | `KiwiMascot` (liga/desliga com `MascotChoice`)                   | Já presente na lateral e na barra superior; ver abaixo           |
 
 Em listas com várias ações iguais, dê a cada botão um `aria-label` com o
 contexto (ex.: “Registrar pagamento: Ana, dezembro de 2026”).
+
+### Kiwi, o mascote
+
+O Kiwi ([KiwiMascot.tsx](../../src/app/mascot/KiwiMascot.tsx)) é um atalho
+amigável para as pendências; os contadores da navegação continuam sendo o aviso
+principal.
+
+- **Onde:** na lateral (a partir de 1024 px) fica em pé sobre a faixa de tema;
+  na barra superior (celular e tablet), no tamanho que cabe na barra.
+- **Movimentos:** respira o tempo todo e, a cada 3 a 7 segundos, sorteia uma
+  ação: andar pela faixa (só na lateral), bicar o chão três vezes, olhar para
+  trás ou dar dois pulinhos. As animações ficam em `index.css`
+  (`data-action` do botão) e as durações em `ACTION_MS` de `KiwiMascot.tsx`.
+- **Avisos:** vêm dos mesmos contadores da navegação (hoje, notas fiscais a
+  emitir). Com pendência, abre os olhos (que piscam de vez em quando) e mostra
+  um balão de HQ com exclamação sobre a cabeça (no celular, atrás das costas,
+  porque acima não cabe na barra); o número fica no nome acessível e no balão
+  de avisos. Só volta a fechar os olhos quando não há mais pendências. Ao
+  clicar, o “!” vira um balão de fala de HQ (contorno e ponta apontando para a
+  cabeça, acompanhando onde ele está), com cada aviso e o link para a tela que
+  o resolve. Sem
+  pendência: “Tudo em dia por aqui!”.
+- **Acessibilidade:** é um botão com nome (“Kiwi: 2 avisos”) e `aria-expanded`;
+  Esc ou “Fechar” fecham o balão e devolvem o foco; clicar fora também fecha.
+  Para quem pede menos movimento no aparelho, ele fica parado (sem respirar,
+  andar nem bicar), salvo se a pessoa escolher “Sempre animado” (ver
+  [acessibilidade](accessibility.md)). Também para com o balão aberto e com a
+  aba escondida.
+- **Preferências:** em Configurações > Aparência, “Mostrar o Kiwi”
+  (`itsrayssa-system:mascot`; sem escolha salva, aparece) e “Movimento do
+  Kiwi”: “Seguir o aparelho” (padrão) ou “Sempre animado”
+  (`itsrayssa-system:mascot-motion`). As duas ficam só no aparelho.
+- Novos avisos entram pelos contadores da navegação (`navAlertsOf` em
+  [App.tsx](../../src/app/App.tsx)), não direto no Kiwi.
+
+### Enfeites de época
+
+Natal, Carnaval e São João enfeitam o mês todo (o Carnaval, o mês da terça de
+Carnaval: fevereiro ou março); a Páscoa, do Domingo de Ramos ao Domingo de
+Páscoa. As datas ficam em [seasons.ts](../../src/app/seasons/seasons.ts), com a
+Páscoa calculada a cada ano. Em cada época, discretos e só decorativos
+(`aria-hidden`, sem cliques):
+
+| Época    | Faixa no alto (`SeasonGarland`) | Kiwi                       | Início (`SeasonOrnament`) | Chão do Kiwi (`SeasonGround`) |
+| -------- | ------------------------------- | -------------------------- | ------------------------- | ----------------------------- |
+| Natal    | Pisca-pisca                     | Gorro                      | Árvore                    | Presentes                     |
+| Carnaval | Serpentina e confetes           | Máscara (capelo sem borla) | Máscara com plumas        | Confetes                      |
+| Páscoa   | Ovinhos pendurados              | Orelhas de coelho          | Ovos na grama             | Ovinhos                       |
+| São João | Bandeirinhas                    | Chapéu de palha            | Balão junino              | Fogueirinha                   |
+
+A faixa ocupa o respiro superior do conteúdo; o enfeite do Início fica no canto
+do cartão de boas-vindas, que reserva espaço à direita para o texto; o do chão
+fica na lateral, atrás do Kiwi. Em Configurações > Aparência,
+[SeasonChoice](../../src/app/seasons/SeasonChoice.tsx) liga ou desliga os
+enfeites (`itsrayssa-system:seasonal`, ligados por padrão) e mostra a época
+atual ou a próxima.
 
 ## Estrutura e conteúdo
 
