@@ -5,7 +5,7 @@
 import type { PaymentRecord, VacationMonth } from '../modules/billing/model';
 import type { School, SchoolPayment } from '../modules/billing/schools';
 import type { CurriculumLesson } from '../modules/curriculum/model';
-import { materialsOf, nextOrder } from '../modules/curriculum/model';
+import { nextOrder } from '../modules/curriculum/model';
 import type { LessonReport } from '../modules/lessons/model';
 import {
   contractEnd,
@@ -96,37 +96,32 @@ export function deleteStudent(data: AppData, studentId: string): AppData {
   };
 }
 
-/** Define os materiais do catálogo que o aluno usa. */
-export function setStudentMaterials(
+/** Define as lições do catálogo escolhidas para o aluno. */
+export function setStudentLessons(
   data: AppData,
   studentId: string,
-  materials: readonly string[],
+  lessonIds: readonly string[],
 ): AppData {
   return updateStudent(data, studentId, (student) => ({
     ...student,
-    materials: [...new Set(materials)].sort(),
+    lessonIds: [...new Set(lessonIds)],
   }));
 }
 
 /* ---------- Relatórios de aula ---------- */
 
 /**
- * Grava o relatório. Lições marcadas de um material que o aluno ainda não
- * usa acrescentam esse material ao aluno (foi a professora quem marcou).
+ * Grava o relatório. Lições marcadas que ainda não eram do aluno passam a
+ * ser (foi a professora quem marcou).
  */
 export function saveReport(data: AppData, report: LessonReport): AppData {
   const saved = { ...data, reports: upsert(data.reports, report) };
-  const added = materialsOf(data.curriculum, report.curriculumIds);
   const student = data.students.find((item) => item.id === report.studentId);
-  if (
-    !student ||
-    added.every((material) => student.materials.includes(material))
-  )
-    return saved;
-  return setStudentMaterials(saved, student.id, [
-    ...student.materials,
-    ...added,
-  ]);
+  const added = report.curriculumIds.filter(
+    (id) => !student?.lessonIds.includes(id),
+  );
+  if (!student || added.length === 0) return saved;
+  return setStudentLessons(saved, student.id, [...student.lessonIds, ...added]);
 }
 
 export function deleteReport(data: AppData, reportId: string): AppData {
@@ -161,7 +156,7 @@ export function updateCurriculumLesson(
   return { ...data, curriculum: upsert(data.curriculum, lesson) };
 }
 
-/** Remove a lição do catálogo e das aulas que a citavam. */
+/** Remove a lição do catálogo, das aulas que a citavam e dos alunos. */
 export function deleteCurriculumLesson(
   data: AppData,
   lessonId: string,
@@ -169,6 +164,14 @@ export function deleteCurriculumLesson(
   return {
     ...data,
     curriculum: data.curriculum.filter((lesson) => lesson.id !== lessonId),
+    students: data.students.map((student) =>
+      student.lessonIds.includes(lessonId)
+        ? {
+            ...student,
+            lessonIds: student.lessonIds.filter((id) => id !== lessonId),
+          }
+        : student,
+    ),
     reports: data.reports.map((report) =>
       report.curriculumIds.includes(lessonId)
         ? {

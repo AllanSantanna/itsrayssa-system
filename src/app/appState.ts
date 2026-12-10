@@ -27,7 +27,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 6;
+export const APP_STATE_VERSION = 7;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -86,6 +86,7 @@ export function isAppData(value: unknown): value is AppData {
   const students = new Set(value.students.map((student) => student.id));
   const lessons = new Set(value.curriculum.map((lesson) => lesson.id));
   const schools = new Set(value.schools.map((school) => school.id));
+  const lessonOk = (id: string) => lessons.has(id);
   const months = new Set(
     value.payments.map((payment) => `${payment.studentId}|${payment.month}`),
   );
@@ -98,6 +99,7 @@ export function isAppData(value: unknown): value is AppData {
     months.size === value.payments.length &&
     value.payments.every((payment) => students.has(payment.studentId)) &&
     value.schoolPayments.every((payment) => schools.has(payment.schoolId)) &&
+    value.students.every((student) => student.lessonIds.every(lessonOk)) &&
     vacationMonths.size === value.vacations.length &&
     value.vacations.every(
       (vacation) =>
@@ -167,6 +169,21 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
       }
       return { ...student, materials: [...materials].sort() };
     });
+  },
+  // Lição por lição: os materiais marcados viram todas as lições deles.
+  6: (data) => {
+    const lessons = (
+      Array.isArray(data.curriculum) ? data.curriculum : []
+    ).filter(isRecord);
+    return mapStudents(data, ({ materials, ...student }) => ({
+      ...student,
+      lessonIds: lessons
+        .filter(
+          (lesson) =>
+            Array.isArray(materials) && materials.includes(lesson.material),
+        )
+        .map((lesson) => lesson.id),
+    }));
   },
 };
 

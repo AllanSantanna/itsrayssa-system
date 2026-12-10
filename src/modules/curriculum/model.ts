@@ -81,31 +81,22 @@ export function nextOrder(
 }
 
 /**
- * Materiais que aparecem para o aluno: os escolhidos para ele e, para não
- * esconder o que já foi registrado, os das lições indicadas em `keep`.
+ * Lições que aparecem para o aluno, agrupadas por material: as escolhidas
+ * para ele e, para não esconder o que já foi registrado, as indicadas em
+ * `keep`. Materiais sem nenhuma dessas lições ficam de fora.
  */
-export function groupsForStudent(
+export function lessonsForStudent(
   groups: readonly { material: string; lessons: CurriculumLesson[] }[],
   student: Student,
   keep: readonly string[] = [],
 ): { material: string; lessons: CurriculumLesson[] }[] {
-  return groups.filter(
-    (group) =>
-      student.materials.includes(group.material) ||
-      group.lessons.some((lesson) => keep.includes(lesson.id)),
-  );
-}
-
-/** Materiais das lições indicadas, sem repetir. */
-export function materialsOf(
-  lessons: readonly CurriculumLesson[],
-  lessonIds: readonly string[],
-): string[] {
-  return [
-    ...new Set(
-      lessons
-        .filter((lesson) => lessonIds.includes(lesson.id))
-        .map((lesson) => lesson.material),
-    ),
-  ];
+  return groups
+    .map((group) => ({
+      material: group.material,
+      lessons: group.lessons.filter(
+        (lesson) =>
+          student.lessonIds.includes(lesson.id) || keep.includes(lesson.id),
+      ),
+    }))
+    .filter((group) => group.lessons.length > 0);
 }

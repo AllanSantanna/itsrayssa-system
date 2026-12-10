@@ -210,7 +210,7 @@ describe('fluxo da professora', () => {
       screen.queryByRole('checkbox', { name: /Unit 1/ }),
     ).not.toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole('button', { name: /^Mostrar todos os materiais/ }),
+      screen.getByRole('button', { name: /^Mostrar todas as lições/ }),
     );
     fireEvent.click(screen.getByRole('checkbox', { name: /Unit 1/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Muito bom' }));
@@ -231,7 +231,8 @@ describe('fluxo da professora', () => {
     const tabs = () =>
       screen.getByRole('navigation', { name: 'Seções do aluno' });
     fireEvent.click(within(tabs()).getByRole('link', { name: 'Lições' }));
-    expect(screen.getByText('1 de 2 lições')).toBeInTheDocument();
+    // Só a lição marcada no relatório passou a ser do aluno.
+    expect(screen.getByText('1 de 1 lição')).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: 'Progresso em Book 1' }),
     ).toHaveAttribute('aria-valuenow', '1');
@@ -607,35 +608,52 @@ describe('escolas de inglês', () => {
   });
 });
 
-describe('materiais do aluno', () => {
-  it('escolhe na aba Lições quais materiais aparecem para o aluno', async () => {
+describe('lições do aluno', () => {
+  it('escolhe na ficha quais lições aparecem para o aluno', async () => {
     const curriculum = [
       { id: 'l1', material: 'Book 1', title: 'Unit 1', order: 1 },
-      { id: 'l2', material: 'Book 2', title: 'Unit A', order: 1 },
+      { id: 'l2', material: 'Book 1', title: 'Unit 2', order: 2 },
+      { id: 'l3', material: 'Book 2', title: 'Unit A', order: 1 },
     ];
     const repository = await seeded({ students: [makeStudent()], curriculum });
     await renderApp(repository, '/alunos/aluno-1/licoes');
-    expect(screen.getByText('Nenhum material escolhido')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: /^Book 2/ }));
+    expect(screen.getByText(/^Nenhuma lição escolhida/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Unit 2' }));
+    expect(
+      await screen.findByRole('progressbar', { name: 'Progresso em Book 1' }),
+    ).toHaveAttribute('aria-valuemax', '1');
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Marcar todas as lições de Book 2',
+      }),
+    );
     expect(
       await screen.findByRole('progressbar', { name: 'Progresso em Book 2' }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('progressbar', { name: 'Progresso em Book 1' }),
-    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
     await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
+    expect(
+      screen.getByRole('checkbox', { name: /Unit 2/ }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('checkbox', { name: /Unit A/ }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('checkbox', { name: /Unit 1/ }),
     ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Mostrar todas as lições (1 oculta)',
+      }),
+    );
+    expect(
+      screen.getByRole('checkbox', { name: /Unit 1/ }),
+    ).toBeInTheDocument();
 
     const stored = await repository.load();
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
-    expect(stored.data.students[0]!.materials).toEqual(['Book 2']);
+    expect(stored.data.students[0]!.lessonIds).toEqual(['l2', 'l3']);
   });
 });
 

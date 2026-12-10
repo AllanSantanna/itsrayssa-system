@@ -17,8 +17,8 @@ import {
 } from '../modules/billing/schools';
 import {
   groupByMaterial,
-  groupsForStudent,
   lessonsDone,
+  lessonsForStudent,
 } from '../modules/curriculum/model';
 import {
   contractEnd,
@@ -53,7 +53,7 @@ import {
   saveSchoolPayment,
   setInvoiceIssued,
   setSchoolInvoiceIssued,
-  setStudentMaterials,
+  setStudentLessons,
   setVacation,
 } from './commands';
 
@@ -417,43 +417,54 @@ describe('escolas de inglês', () => {
   });
 });
 
-describe('materiais do aluno', () => {
-  it('mostra só os materiais escolhidos e acrescenta ao marcar uma lição', () => {
+describe('lições do aluno', () => {
+  it('mostra só as lições escolhidas e acrescenta ao marcar no relatório', () => {
     let data = saveStudent(createInitialData(), makeStudent());
-    data = addCurriculumLessons(data, 'Book 1', ['Unit 1']);
+    data = addCurriculumLessons(data, 'Book 1', ['Unit 1', 'Unit 2']);
     data = addCurriculumLessons(data, 'Book 2', ['Unit 1']);
     const groups = groupByMaterial(data.curriculum);
-    expect(groupsForStudent(groups, data.students[0]!)).toEqual([]);
+    const [unit1, unit2] = groups[0]!.lessons;
+    const book2 = groups[1]!.lessons[0]!;
+    expect(lessonsForStudent(groups, data.students[0]!)).toEqual([]);
 
-    data = setStudentMaterials(data, 'aluno-1', ['Book 2', 'Book 2']);
-    expect(data.students[0]!.materials).toEqual(['Book 2']);
-    expect(
-      groupsForStudent(groups, data.students[0]!).map((g) => g.material),
-    ).toEqual(['Book 2']);
+    data = setStudentLessons(data, 'aluno-1', [unit2!.id, unit2!.id]);
+    expect(data.students[0]!.lessonIds).toEqual([unit2!.id]);
+    expect(lessonsForStudent(groups, data.students[0]!)).toEqual([
+      { material: 'Book 1', lessons: [unit2] },
+    ]);
 
     // Lição já marcada num relatório continua visível ao editar.
-    const book1 = groups[0]!.lessons[0]!.id;
     expect(
-      groupsForStudent(groups, data.students[0]!, [book1]).map(
-        (g) => g.material,
+      lessonsForStudent(groups, data.students[0]!, [book2.id]).map((group) =>
+        group.lessons.map((lesson) => lesson.title),
       ),
-    ).toEqual(['Book 1', 'Book 2']);
+    ).toEqual([['Unit 2'], ['Unit 1']]);
 
-    data = saveReport(data, makeReport({ curriculumIds: [book1] }));
-    expect(data.students[0]!.materials).toEqual(['Book 1', 'Book 2']);
+    data = saveReport(data, makeReport({ curriculumIds: [unit1!.id] }));
+    expect(data.students[0]!.lessonIds).toEqual([unit2!.id, unit1!.id]);
+    expect(isAppData(data)).toBe(true);
+
+    // Excluir a lição do catálogo tira do aluno.
+    data = deleteCurriculumLesson(data, unit2!.id);
+    expect(data.students[0]!.lessonIds).toEqual([unit1!.id]);
     expect(isAppData(data)).toBe(true);
   });
 
-  it('recusa materiais repetidos ou vazios', () => {
-    const base = createInitialData();
+  it('recusa lições repetidas ou fora do catálogo', () => {
+    let base = createInitialData();
+    base = addCurriculumLessons(base, 'Book 1', ['Unit 1']);
+    const id = base.curriculum[0]!.id;
+    expect(
+      isAppData({ ...base, students: [makeStudent({ lessonIds: [id] })] }),
+    ).toBe(true);
+    expect(
+      isAppData({ ...base, students: [makeStudent({ lessonIds: [id, id] })] }),
+    ).toBe(false);
     expect(
       isAppData({
         ...base,
-        students: [makeStudent({ materials: ['A', 'A'] })],
+        students: [makeStudent({ lessonIds: ['nao-existe'] })],
       }),
-    ).toBe(false);
-    expect(
-      isAppData({ ...base, students: [makeStudent({ materials: [''] })] }),
     ).toBe(false);
   });
 });
@@ -496,7 +507,7 @@ describe('estado', () => {
     const studentV1: Record<string, unknown> = { ...makeStudent() };
     delete studentV1.renewal;
     delete studentV1.hasContract;
-    delete studentV1.materials;
+    delete studentV1.lessonIds;
     const v1 = {
       students: [studentV1],
       reports: [],
@@ -543,7 +554,27 @@ describe('estado', () => {
     };
     const fromV5 = migrateAppData(5, v5);
     expect(isAppData(fromV5)).toBe(true);
-    expect(fromV5).toMatchObject({ students: [{ materials: ['Book 2'] }] });
+    expect(fromV5).toMatchObject({ students: [{ lessonIds: ['l1'] }] });
+    expect(
+      (fromV5 as { students: Record<string, unknown>[] }).students[0],
+    ).not.toHaveProperty('materials');
+
+    // Versão 6: materiais marcados viram todas as lições deles.
+    const v6 = {
+      ...v5,
+      students: [
+        {
+          ...studentV1,
+          renewal: null,
+          hasContract: true,
+          materials: ['Book 3'],
+        },
+      ],
+    };
+    expect(migrateAppData(6, v6)).toMatchObject({
+      students: [{ lessonIds: ['l2'] }],
+    });
+    expect(isAppData(migrateAppData(6, v6))).toBe(true);
 
     expect(migrateAppData(APP_STATE_VERSION, v1)).toBeUndefined();
     expect(migrateAppData(0, v1)).toBeUndefined();

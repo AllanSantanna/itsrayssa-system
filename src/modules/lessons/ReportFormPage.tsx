@@ -7,8 +7,8 @@ import type { Route } from '../../app/routes';
 import type { Commit } from '../../app/useAppState';
 import {
   groupByMaterial,
-  groupsForStudent,
   lessonsDone,
+  lessonsForStudent,
 } from '../curriculum/model';
 import type { Student } from '../students/model';
 import { ActionButton } from '../../shared/components/ActionButton';
@@ -328,10 +328,12 @@ function TaughtFields({
   const taught = current?.type === 'cancelled' ? null : current;
   const [showAll, setShowAll] = useState(false);
   const own = student
-    ? groupsForStudent(groups, student, taught?.curriculumIds ?? [])
+    ? lessonsForStudent(groups, student, taught?.curriculumIds ?? [])
     : [];
   const visible = showAll ? groups : own;
-  const hidden = groups.length - own.length;
+  const countLessons = (items: typeof groups) =>
+    items.reduce((total, group) => total + group.lessons.length, 0);
+  const hidden = countLessons(groups) - countLessons(own);
   return (
     <>
       <section className="card" aria-labelledby="report-content">
@@ -354,14 +356,14 @@ function TaughtFields({
             </p>
           ) : !student ? (
             <p className="text-muted">
-              Escolha o aluno para ver as lições dos materiais dele.
+              Escolha o aluno para ver as lições dele.
             </p>
           ) : (
             <>
               {own.length === 0 && !showAll && (
                 <p className="text-muted">
-                  Nenhum material escolhido para {student.name}. Escolha na aba
-                  Lições da ficha ou mostre todos os materiais.
+                  Nenhuma lição escolhida para {student.name}. Escolha na aba
+                  Lições da ficha ou mostre todas as lições.
                 </p>
               )}
               {hidden > 0 && (
@@ -372,13 +374,13 @@ function TaughtFields({
                     onClick={() => setShowAll(!showAll)}
                   >
                     {showAll
-                      ? 'Mostrar só os materiais do aluno'
-                      : `Mostrar todos os materiais (${hidden} ${hidden === 1 ? 'oculto' : 'ocultos'})`}
+                      ? 'Mostrar só as lições do aluno'
+                      : `Mostrar todas as lições (${hidden} ${hidden === 1 ? 'oculta' : 'ocultas'})`}
                   </Button>
                   {showAll && (
                     <span className="text-muted">
-                      Lição marcada de outro material passa a fazer parte dos
-                      materiais do aluno.
+                      Lição marcada fora da lista passa a fazer parte das lições
+                      do aluno.
                     </span>
                   )}
                 </p>
