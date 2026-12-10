@@ -11,6 +11,28 @@ export interface NavAlert {
   label: string;
 }
 
+/**
+ * Logo de balões de chat, igual ao do site itsrayssarocha. Decorativo: o nome
+ * ao lado identifica a marca. As cores vêm dos tokens `--color-logo-*`.
+ */
+function BrandMark() {
+  return (
+    <span className="brand__mark" aria-hidden="true">
+      <svg viewBox="0 0 40 40" fill="none" focusable="false">
+        <path
+          className="brand__chat-secondary"
+          d="M21 3h9a8 8 0 0 1 8 8v14l-6-4H21a8 8 0 0 1-8-8v-2a8 8 0 0 1 8-8Z"
+        />
+        <path
+          className="brand__chat-primary"
+          d="M10 10h14a8 8 0 0 1 8 8v6a8 8 0 0 1-8 8H12l-10 6V18a8 8 0 0 1 8-8Z"
+        />
+        <path className="brand__chat-lines" d="M11 19h12M11 25h8" />
+      </svg>
+    </span>
+  );
+}
+
 function Brand() {
   return (
     <AppLink
@@ -18,9 +40,7 @@ function Brand() {
       className="brand"
       aria-label={`${APP_NAME}, Início`}
     >
-      <span className="brand__mark">
-        <Icon name="monogram" size={20} />
-      </span>
+      <BrandMark />
       <span className="brand__text">
         ItsRayssa
         <small>Aulas de inglês</small>

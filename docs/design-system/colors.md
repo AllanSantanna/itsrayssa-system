@@ -39,15 +39,35 @@ tokens.
 
 ## Ação e foco
 
-| Token                   | Claro            | Escuro                   | Uso                                    | Contraste (claro / escuro) |
-| ----------------------- | ---------------- | ------------------------ | -------------------------------------- | -------------------------- |
-| `--color-primary`       | `#4f46e5`        | `#818cf8`                | `ActionButton`, item ativo, progresso  | 6,3:1 / 6,5:1 com o texto  |
-| `--color-primary-hover` | `#4338ca`        | `#a5b4fc`                | Hover da ação principal                |                            |
-| `--color-primary-soft`  | `#eef0ff`        | `#232650`                | Fundo do item ativo e do aviso info    |                            |
-| `--color-primary-text`  | `#4338ca`        | `#a5b4fc`                | Links e texto no tom primário          | 7,0:1 / 7,2:1 sobre o soft |
-| `--color-on-primary`    | `#ffffff`        | `#0c0e14`                | Texto sobre a cor primária e de erro   |                            |
-| `--color-focus`         | `#4f46e5`        | `#a5b4fc`                | Contorno de foco                       | 6,3:1 / 8,9:1              |
-| `--color-hero-*`        | índigo → violeta | índigo → violeta escuros | Faixa de boas-vindas do Início e marca | Texto branco ≥ 5,7:1       |
+| Token                   | Claro            | Escuro                   | Uso                                   | Contraste (claro / escuro) |
+| ----------------------- | ---------------- | ------------------------ | ------------------------------------- | -------------------------- |
+| `--color-primary`       | `#4f46e5`        | `#818cf8`                | `ActionButton`, item ativo, progresso | 6,3:1 / 6,5:1 com o texto  |
+| `--color-primary-hover` | `#4338ca`        | `#a5b4fc`                | Hover da ação principal               |                            |
+| `--color-primary-soft`  | `#eef0ff`        | `#232650`                | Fundo do item ativo e do aviso info   |                            |
+| `--color-primary-text`  | `#4338ca`        | `#a5b4fc`                | Links e texto no tom primário         | 7,0:1 / 7,2:1 sobre o soft |
+| `--color-on-primary`    | `#ffffff`        | `#0c0e14`                | Texto sobre a cor primária e de erro  |                            |
+| `--color-focus`         | `#4f46e5`        | `#a5b4fc`                | Contorno de foco                      | 6,3:1 / 8,9:1              |
+| `--color-hero-*`        | índigo → violeta | índigo → violeta escuros | Faixa de boas-vindas do Início        | Texto branco ≥ 5,7:1       |
+
+## Logo
+
+O logo ao lado do nome (`BrandMark`, em [Navigation.tsx](../../src/app/Navigation.tsx))
+é o mesmo desenho de balões de chat do site itsrayssarocha. Na paleta Padrão
+usa as cores exatas do site; na Rayssa, roxo e verde-água. É decorativo
+(`aria-hidden`): o nome ao lado identifica a marca.
+
+| Token                           | Padrão claro | Padrão escuro | Rayssa claro | Rayssa escuro | Uso                            |
+| ------------------------------- | ------------ | ------------- | ------------ | ------------- | ------------------------------ |
+| `--color-logo-primary`          | `#a65049`    | `#994d45`     | `#542464`    | `#8a4ca3`     | Balão da frente                |
+| `--color-logo-secondary`        | `#e7ebe2`    | `#30392d`     | `#ace4dc`    | `#1e4a45`     | Balão de trás                  |
+| `--color-logo-secondary-stroke` | `#6c715f`    | `#becbad`     | `#4f8f86`    | `#7cc9bd`     | Contorno do balão de trás      |
+| `--color-logo-lines`            | `#fffdfa`    | `#fffdfa`     | `#fcf4e4`    | `#fcf4e4`     | Linhas sobre o balão da frente |
+
+O contorno do balão de trás fica acima de 3:1 com a superfície e as linhas
+acima de 3:1 com o balão da frente nas quatro combinações. Exceção registrada:
+o balão da frente da Padrão escura fica em 2,95:1 com a superfície, igual ao
+site; como o logo é decorativo e a forma também é dada pelas linhas, a cor foi
+mantida.
 
 ## Estados
 
@@ -81,7 +101,7 @@ sombra.
 
 Baseada nas cores da marca Inglês com Rayssa, na proporção 60/30/10 para não
 poluir a tela: superfícies neutras (creme e branco), roxo da marca na ação
-principal e verde-água com rosa só no cartão de boas-vindas e na marca. A
+principal e verde-água com rosa só no cartão de boas-vindas e no logo. A
 paleta redefine apenas superfícies, texto, ação, foco, destaque de boas-vindas
 e gráficos. **Estados (sucesso, alerta, erro e destaque) vêm da Padrão**, porque
 têm significado próprio e não se misturam com a marca.

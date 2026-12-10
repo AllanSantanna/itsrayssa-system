@@ -37,6 +37,12 @@
   --color-hero-end: #7c3aed;
   --color-on-hero: #ffffff;
 
+  /* Logo de balões (igual ao do site itsrayssarocha) */
+  --color-logo-primary: #a65049;
+  --color-logo-secondary: #e7ebe2;
+  --color-logo-secondary-stroke: #6c715f;
+  --color-logo-lines: #fffdfa;
+
   /* Estados: sempre acompanhados de texto ou ícone */
   --color-success: #047857;
   --color-success-soft: #e7f6ee;
@@ -119,6 +125,11 @@
   --color-hero-end: #6d28d9;
   --color-on-hero: #ffffff;
 
+  --color-logo-primary: #994d45;
+  --color-logo-secondary: #30392d;
+  --color-logo-secondary-stroke: #becbad;
+  --color-logo-lines: #fffdfa;
+
   --color-success: #4ade80;
   --color-success-soft: #11291f;
   --color-warning: #fbbf24;
@@ -136,7 +147,7 @@
 }
 
 /* Paleta Rayssa (cores da marca Inglês com Rayssa): roxo na ação principal,
- * verde-água e rosa só no cartão de boas-vindas e na marca. */
+ * verde-água e rosa só no cartão de boas-vindas e no logo. */
 :root[data-palette='rayssa'] {
   --color-background: #fbf7f1;
   --color-surface: #ffffff;
@@ -156,6 +167,11 @@
   --color-hero-start: #ace4dc;
   --color-hero-end: #fcdcdc;
   --color-on-hero: #542464;
+
+  --color-logo-primary: #542464;
+  --color-logo-secondary: #ace4dc;
+  --color-logo-secondary-stroke: #4f8f86;
+  --color-logo-lines: #fcf4e4;
 
   --color-chart-students: #86449e;
   --color-chart-schools: #0f8c7c;
@@ -180,6 +196,11 @@
   --color-hero-start: #1e4a45;
   --color-hero-end: #4a2152;
   --color-on-hero: #fcf4e4;
+
+  --color-logo-primary: #8a4ca3;
+  --color-logo-secondary: #1e4a45;
+  --color-logo-secondary-stroke: #7cc9bd;
+  --color-logo-lines: #fcf4e4;
 
   --color-chart-students: #9457b0;
   --color-chart-schools: #3db3a1;

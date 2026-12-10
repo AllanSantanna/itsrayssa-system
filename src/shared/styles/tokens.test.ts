@@ -84,6 +84,11 @@ const PAIRS: readonly [string, string, number][] = [
   ['accent', 'accent-soft', 4.5],
   ['chart-students', 'surface', 3],
   ['chart-schools', 'surface', 3],
+  // Logo decorativo: o contorno do balão de trás e as linhas sobre o da frente
+  // desenham a forma. O balão da frente da Padrão escura fica em 2,95:1, igual
+  // ao do site, e não entra aqui.
+  ['logo-secondary-stroke', 'surface', 3],
+  ['logo-lines', 'logo-primary', 3],
 ];
 
 describe('tokens de cor', () => {
