@@ -20,7 +20,7 @@ import {
 } from '../modules/curriculum/model';
 import { isLessonReport, type LessonReport } from '../modules/lessons/model';
 import { isStudent, type Student } from '../modules/students/model';
-import { isIsoDateTime } from '../shared/dates/civilDate';
+import { isIsoDateTime, monthOf, todayIso } from '../shared/dates/civilDate';
 import type { StateSchema } from '../shared/storage/stateRepository';
 import { hasUniqueIds, isRecord } from '../shared/validation';
 
@@ -31,7 +31,7 @@ import { hasUniqueIds, isRecord } from '../shared/validation';
  * depois da primeira publicação, toda mudança aumenta APP_STATE_VERSION e
  * ganha migração testada (docs/architecture/persistence.md).
  */
-export const APP_STATE_VERSION = 9;
+export const APP_STATE_VERSION = 11;
 export const DATABASE_NAME = 'itsrayssa-system';
 
 export interface AppData {
@@ -93,9 +93,11 @@ export function isAppData(value: unknown): value is AppData {
   )
     return false;
   const students = new Set(value.students.map((student) => student.id));
-  const lessons = new Set(value.curriculum.map((lesson) => lesson.id));
+  /** Dono de cada lição; aula só cita lições do próprio aluno. */
+  const lessonOwner = new Map(
+    value.curriculum.map((lesson) => [lesson.id, lesson.studentId]),
+  );
   const schools = new Set(value.schools.map((school) => school.id));
-  const lessonOk = (id: string) => lessons.has(id);
   const months = new Set(
     value.payments.map((payment) => `${payment.studentId}|${payment.month}`),
   );
@@ -109,7 +111,10 @@ export function isAppData(value: unknown): value is AppData {
     value.payments.every((payment) => students.has(payment.studentId)) &&
     value.schoolPayments.every((payment) => schools.has(payment.schoolId)) &&
     hasNoOverlap(value.timeOff) &&
-    value.students.every((student) => student.lessonIds.every(lessonOk)) &&
+    lessonOwner.size === value.curriculum.length &&
+    value.curriculum.every(
+      (lesson) => lesson.studentId === null || students.has(lesson.studentId),
+    ) &&
     vacationMonths.size === value.vacations.length &&
     value.vacations.every(
       (vacation) =>
@@ -119,7 +124,9 @@ export function isAppData(value: unknown): value is AppData {
     value.reports.every(
       (report) =>
         students.has(report.studentId) &&
-        report.curriculumIds.every((id) => lessons.has(id)),
+        report.curriculumIds.every(
+          (id) => lessonOwner.get(id) === report.studentId,
+        ),
     )
   );
 }
@@ -229,6 +236,75 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
     };
   },
   8: (data) => ({ ...data, timeOff: [] }),
+  // Aluno sem contrato pode pagar mensalidade (escolha da professora). Os já
+  // cadastrados continuam sem mensalidade até ela marcar; o início sugerido é
+  // o mês da atualização (sem atrasos de meses em que nada foi cobrado).
+  9: (data) => {
+    const monthStart = `${monthOf(todayIso())}-01`;
+    return mapStudents(data, (student) => ({
+      ...student,
+      chargesMonthly: false,
+      billingStart:
+        student.hasContract === false ? monthStart : student.contractStart,
+    }));
+  },
+  // Lições individuais: cada aluno ganha a própria cópia das lições que tinha
+  // escolhidas e das que já marcou em aulas, e as aulas passam a citar essas
+  // cópias (o progresso continua igual). Lições do antigo catálogo que não
+  // estavam com ninguém ficam guardadas sem dono (decisão de 10/12/2026).
+  10: (data) => {
+    const catalog = (
+      Array.isArray(data.curriculum) ? data.curriculum : []
+    ).filter(isRecord);
+    const reports = Array.isArray(data.reports) ? data.reports : [];
+    const students = (Array.isArray(data.students) ? data.students : []).filter(
+      isRecord,
+    );
+    const copyId = (lessonId: unknown, studentId: unknown) =>
+      `${String(lessonId)}~${String(studentId)}`;
+    const copies: Record<string, unknown>[] = [];
+    const used = new Set<unknown>();
+    for (const student of students) {
+      const ids = new Set<unknown>(
+        Array.isArray(student.lessonIds) ? student.lessonIds : [],
+      );
+      for (const report of reports)
+        if (
+          isRecord(report) &&
+          report.studentId === student.id &&
+          Array.isArray(report.curriculumIds)
+        )
+          for (const id of report.curriculumIds) ids.add(id);
+      for (const lesson of catalog)
+        if (ids.has(lesson.id)) {
+          used.add(lesson.id);
+          copies.push({
+            ...lesson,
+            id: copyId(lesson.id, student.id),
+            studentId: student.id,
+          });
+        }
+    }
+    return {
+      ...mapStudents(data, ({ lessonIds: _lessonIds, ...student }) => student),
+      curriculum: [
+        ...catalog
+          .filter((lesson) => !used.has(lesson.id))
+          .map((lesson) => ({ ...lesson, studentId: null })),
+        ...copies,
+      ],
+      reports: reports.map((report: unknown) =>
+        isRecord(report) && Array.isArray(report.curriculumIds)
+          ? {
+              ...report,
+              curriculumIds: report.curriculumIds.map((id: unknown) =>
+                copyId(id, report.studentId),
+              ),
+            }
+          : report,
+      ),
+    };
+  },
 };
 
 /**

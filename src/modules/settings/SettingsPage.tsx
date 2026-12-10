@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import type { AppData } from '../../app/appState';
+import { MascotChoice } from '../../app/mascot/MascotChoice';
+import { SeasonChoice } from '../../app/seasons/SeasonChoice';
 import { releases } from '../../app/whats-new/releases';
 import { WhatsNewDialog } from '../../app/whats-new/WhatsNewDialog';
 import { Button } from '../../shared/components/Button';
 import { ActionButton } from '../../shared/components/ActionButton';
 import { Notice } from '../../shared/components/Notice';
 import { PageHeader } from '../../shared/components/PageHeader';
+import { PaletteChoice } from '../../shared/theme/PaletteChoice';
 import { BackupImport } from './BackupImport';
 import { formatDateTime } from '../../shared/dates/dateTime';
 import { StorageProtection } from './StorageProtection';
@@ -27,7 +30,7 @@ export function SettingsPage({
     <div className="page-narrow">
       <PageHeader
         title="Configurações"
-        description="Backup e proteção dos dados guardados neste aparelho."
+        description="Backup, proteção dos dados e aparência deste aparelho."
       />
       <div className="stack">
         <section className="card" aria-labelledby="backup-title">
@@ -61,6 +64,16 @@ export function SettingsPage({
         <section className="card" aria-labelledby="protection-title">
           <h2 id="protection-title">Proteção do armazenamento</h2>
           <StorageProtection />
+        </section>
+        <section className="card" aria-labelledby="appearance-title">
+          <h2 id="appearance-title">Aparência</h2>
+          <p className="text-muted">
+            A escolha vale só neste aparelho. O modo claro ou escuro muda pelo
+            botão de sol e lua.
+          </p>
+          <PaletteChoice />
+          <MascotChoice />
+          <SeasonChoice />
         </section>
         <section className="card" aria-labelledby="about-title">
           <h2 id="about-title">Sobre o sistema</h2>

@@ -73,12 +73,17 @@ export interface Charge {
 }
 
 /**
- * Meses cobrados de um aluno: do mês de início do contrato até o mês do fim
- * do contrato, sem passar do mês atual. Aluno inativo ou sem contrato não
- * gera cobrança nova.
+ * Meses cobrados de um aluno, sem passar do mês atual. Com contrato: do mês
+ * de início ao mês do fim do contrato. Sem contrato: só se a professora marcou
+ * que ele gera mensalidade, do mês de início das mensalidades em diante.
+ * Aluno inativo não gera cobrança nova.
  */
 export function billingMonths(student: Student, today: string): string[] {
-  if (student.status !== 'active' || !student.hasContract) return [];
+  if (student.status !== 'active') return [];
+  if (!student.hasContract)
+    return student.chargesMonthly
+      ? monthsBetween(monthOf(student.billingStart), monthOf(today))
+      : [];
   const last = [monthOf(contractEnd(student)), monthOf(today)].sort()[0]!;
   return monthsBetween(monthOf(student.contractStart), last);
 }

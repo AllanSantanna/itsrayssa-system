@@ -195,4 +195,55 @@ export const releases: readonly Release[] = [
       },
     ],
   },
+  {
+    id: '2026-12-11',
+    version: '1.2.0',
+    groups: [
+      {
+        title: 'Aparência',
+        items: [
+          {
+            id: 'brand-palette',
+            title: 'Logo e cores da Rayssa',
+            description:
+              'O sistema ganhou o logo de balões do site. Em Configurações, escolha as cores da Rayssa, no tema claro ou escuro.',
+            icon: 'sun',
+          },
+          {
+            id: 'kiwi-mascot',
+            title: 'Kiwi, o mascote dos avisos',
+            description:
+              'Quando há algo pendente, o Kiwi mostra um balão com exclamação. Clique nele para ver os avisos. Dá para escondê-lo.',
+            icon: 'message',
+          },
+          {
+            id: 'seasonal-decorations',
+            title: 'Enfeites de época',
+            description:
+              'Natal, Carnaval, Páscoa e São João enfeitam o sistema na época certa. Dá para desligar em Configurações.',
+            icon: 'sparkle',
+          },
+        ],
+      },
+      {
+        title: 'Alunos e lições',
+        items: [
+          {
+            id: 'no-contract-fee',
+            title: 'Mensalidade sem contrato',
+            description:
+              'Para aluno sem contrato, marque Gera mensalidade e escolha início, valor e vencimento. A cobrança segue todo mês.',
+            icon: 'wallet',
+          },
+          {
+            id: 'lessons-in-student',
+            title: 'Lições na ficha do aluno',
+            description:
+              'Crie e edite as lições na aba Lições de cada aluno. A seção Lições saiu do menu e o progresso foi mantido.',
+            icon: 'book',
+          },
+        ],
+      },
+    ],
+  },
 ];

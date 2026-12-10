@@ -138,16 +138,26 @@ export function StudentSummary({
         </section>
         <section className="card" aria-labelledby="summary-contract">
           <h2 id="summary-contract">Contrato e pagamento</h2>
-          {student.hasContract ? (
+          {student.hasContract || student.chargesMonthly ? (
             <dl className="details">
-              <div>
-                <dt>Período</dt>
-                <dd>
-                  {formatDate(student.contractStart)} a{' '}
-                  {formatDate(contractEnd(student))} (
-                  {monthsLabel(student.contractMonths)})
-                </dd>
-              </div>
+              {student.hasContract ? (
+                <div>
+                  <dt>Período</dt>
+                  <dd>
+                    {formatDate(student.contractStart)} a{' '}
+                    {formatDate(contractEnd(student))} (
+                    {monthsLabel(student.contractMonths)})
+                  </dd>
+                </div>
+              ) : (
+                <div>
+                  <dt>Mensalidades</dt>
+                  <dd>
+                    Sem contrato, desde {formatDate(student.billingStart)}, sem
+                    data de fim
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Mensalidade</dt>
                 <dd>{formatCents(student.monthlyFeeCents)}</dd>
@@ -165,8 +175,8 @@ export function StudentSummary({
             </dl>
           ) : (
             <p className="text-muted">
-              Aluno sem contrato: não gera mensalidades. Para cobrar todo mês,
-              edite o aluno e escolha “Com contrato”.
+              Aluno sem contrato e sem mensalidade. Para cobrar todo mês, edite
+              o aluno e marque “Gera mensalidade”.
             </p>
           )}
           {renewalMessage && (

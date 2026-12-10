@@ -9,21 +9,23 @@ gravação, em [persistência](persistence.md). Convenções de código em
 src/
   app/                 Composição, estado canônico, comandos, rotas e navegação
     whats-new/         Catálogo e janela de Novidades da versão
+    mascot/            Kiwi, o mascote: desenho, avisos e preferência
+    seasons/           Enfeites de época: datas, preferência e desenhos
   modules/             Telas e regras por domínio
     students/          Cadastro (manual ou por contrato PDF), lista e ficha
     lessons/           Relatório de aula e histórico
-    curriculum/        Catálogo de lições e progresso por aluno
+    curriculum/        Lições de cada aluno e progresso
     schools/           Cadastro, lista e ficha das escolas de inglês
     billing/           Mensalidades, férias, pagamentos das escolas e notas fiscais
     dashboard/         Início: reúne o que pede ação
-    settings/          Backup, restauração e proteção do armazenamento
+    settings/          Backup, restauração, proteção do armazenamento e aparência
   shared/
     components/        Controles e elementos visuais reutilizados
     forms/             Field, Form e leitores de FormData
     dates/             Datas civis e formatação
     money/             Dinheiro em centavos
     storage/           Repositório transacional (IndexedDB)
-    theme/             Tema claro/escuro e botão de troca
+    theme/             Modo claro/escuro, paleta de cores e seus controles
     styles/            tokens.css (fonte única) e index.css
   test/                Configuração dos testes
 docs/                  Regras oficiais
@@ -50,10 +52,10 @@ flowchart LR
 - Modelos (`model.ts`) são funções puras e testadas
   ([domain.test.ts](../../src/app/domain.test.ts)). Um modelo pode usar o modelo
   de que deriva: `billing` usa `students` (contrato) e `curriculum` usa
-  `lessons` (lições feitas) e o tipo `Student` (materiais do aluno).
+  `lessons` (lições feitas).
 - Telas agregadoras podem importar componentes públicos de outros módulos: o
   `dashboard` e a ficha do aluno (`students/StudentPage`), que reúne aulas,
-  lições e financeiro. O formulário de aula usa o catálogo de `curriculum`.
+  lições e financeiro. O formulário de aula usa as lições do aluno, de `curriculum`.
   Fora isso, o que for comum vai para `shared`.
 
 ## Navegação
@@ -74,7 +76,6 @@ topo da próxima tela. Caminho desconhecido volta ao Início sem criar históric
 | `/alunos/:id/editar`                               | Edição do aluno                   |
 | `/aulas/nova`, `/alunos/:id/aulas/nova`            | Registrar aula (com ou sem aluno) |
 | `/alunos/:id/aulas/:aula`                          | Editar aula                       |
-| `/licoes`                                          | Catálogo de lições                |
 | `/financeiro`, `/financeiro/AAAA-MM`               | Mensalidades do mês               |
 | `/configuracoes`                                   | Backup e proteção dos dados       |
 

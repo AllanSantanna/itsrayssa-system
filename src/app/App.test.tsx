@@ -18,6 +18,7 @@ import {
 } from '../shared/dates/civilDate';
 import { formatCents } from '../shared/money/money';
 import { makeStudent } from '../test/fixtures';
+import { setMascotVisible } from './mascot/mascotPreference';
 import { App } from './App';
 import { appStateSchema, createInitialData, type AppData } from './appState';
 
@@ -39,6 +40,10 @@ async function renderApp(repository: StateRepository<AppData>, path = '/') {
   window.history.replaceState(null, '', path);
   render(<App repository={repository} />);
   await screen.findByRole('heading', { level: 1 });
+  // A tela aparece quando os dados chegam, mas os efeitos dessa renderização
+  // (como a escuta das preferências) podem ainda não ter rodado sob carga.
+  // Espera uma volta do relógio para eles rodarem antes de o teste interagir.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 /** As duas navegações (lateral e inferior) existem no DOM; o CSS mostra uma. */
@@ -67,6 +72,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.palette;
 });
 
 describe('navegação', () => {
@@ -146,27 +152,187 @@ describe('tema', () => {
       screen.getAllByRole('button', { name: 'Usar tema claro' }),
     ).toHaveLength(2);
   });
+
+  it('troca a paleta nas Configurações, lembra a escolha e mantém o modo', async () => {
+    document.documentElement.dataset.theme = 'dark';
+    await renderApp(freshRepository(), '/configuracoes');
+    const cores = screen.getByRole('group', { name: 'Cores do sistema' });
+    expect(within(cores).getByRole('radio', { name: 'Padrão' })).toBeChecked();
+    expect(document.documentElement.dataset.palette).toBeUndefined();
+
+    fireEvent.click(within(cores).getByRole('radio', { name: 'Rayssa' }));
+    expect(document.documentElement.dataset.palette).toBe('rayssa');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('itsrayssa-system:palette')).toBe('rayssa');
+    expect(within(cores).getByRole('radio', { name: 'Rayssa' })).toBeChecked();
+
+    // A Padrão volta a usar os tokens de :root, sem atributo.
+    fireEvent.click(within(cores).getByRole('radio', { name: 'Padrão' }));
+    expect(document.documentElement.dataset.palette).toBeUndefined();
+    expect(localStorage.getItem('itsrayssa-system:palette')).toBe('default');
+  });
+
+  it('o Kiwi sem pendências diz que está tudo em dia e fecha com Esc', async () => {
+    await renderApp(freshRepository());
+    const kiwi = screen.getAllByRole('button', {
+      name: 'Kiwi: nenhum aviso',
+    })[0]!;
+    // Tudo em dia: sem balão de exclamação e de olhos fechados.
+    expect(kiwi.querySelector('.kiwi-alert')).toBeNull();
+    expect(kiwi.querySelector('.kiwi-art__eye-open')).toBeNull();
+    expect(kiwi.querySelector('.kiwi-art__eye')).not.toBeNull();
+    fireEvent.click(kiwi);
+    const bubble = screen.getByRole('region', { name: 'Avisos do Kiwi' });
+    expect(
+      within(bubble).getByText('Tudo em dia por aqui!'),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(within(bubble).getByRole('button', { name: 'Fechar' }), {
+      key: 'Escape',
+    });
+    expect(
+      screen.queryByRole('region', { name: 'Avisos do Kiwi' }),
+    ).not.toBeInTheDocument();
+    expect(kiwi).toHaveFocus();
+  });
+
+  it('o Kiwi sai do repouso para andar e volta a parar', async () => {
+    // Sorteio fixo: anda de 0,1 até 0,6 da faixa (3 s), virado para a direita.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    await renderApp(freshRepository());
+    const kiwi = () => document.querySelector('.sidebar .kiwi')!;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      // Religa o Kiwi para os próximos passos usarem o relógio simulado.
+      act(() => setMascotVisible(false));
+      act(() => setMascotVisible(true));
+      expect(kiwi()).toHaveAttribute('data-action', 'idle');
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(kiwi()).toHaveAttribute('data-action', 'walk');
+      expect(kiwi()).toHaveAttribute('data-facing', 'right');
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(kiwi()).toHaveAttribute('data-action', 'idle');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('o Kiwi fica parado quando o aparelho pede menos movimento', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    await renderApp(freshRepository());
+    const kiwi = () => document.querySelector('.sidebar .kiwi')!;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      act(() => setMascotVisible(false));
+      act(() => setMascotVisible(true));
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(kiwi()).toHaveAttribute('data-action', 'idle');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('com "Sempre animado", o Kiwi se mexe mesmo pedindo menos movimento', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    await renderApp(freshRepository(), '/configuracoes');
+    const kiwi = () => document.querySelector('.sidebar .kiwi')!;
+    const motion = screen.getByRole('group', { name: 'Movimento do Kiwi' });
+    expect(
+      within(motion).getByRole('radio', { name: 'Seguir o aparelho' }),
+    ).toBeChecked();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(
+        within(motion).getByRole('radio', { name: 'Sempre animado' }),
+      );
+      expect(localStorage.getItem('itsrayssa-system:mascot-motion')).toBe(
+        'always',
+      );
+      // O atributo libera as animações do Kiwi da regra de menos movimento.
+      expect(kiwi().closest('.kiwi-mascot')).toHaveAttribute(
+        'data-motion',
+        'always',
+      );
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(kiwi()).toHaveAttribute('data-action', 'walk');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('esconde e mostra o Kiwi pelas Configurações', async () => {
+    await renderApp(freshRepository(), '/configuracoes');
+    expect(
+      screen.getAllByRole('button', { name: /^Kiwi:/ }).length,
+    ).toBeGreaterThan(0);
+    const option = screen.getByRole('checkbox', { name: /Mostrar o Kiwi/ });
+    expect(option).toBeChecked();
+    fireEvent.click(option);
+    expect(localStorage.getItem('itsrayssa-system:mascot')).toBe('off');
+    // Os Kiwis montam depois do carregamento dos dados e só passam a ouvir a
+    // preferência num efeito; sob carga, a tela pode atualizar um instante
+    // depois do clique.
+    await waitFor(() =>
+      expect(screen.queryAllByRole('button', { name: /^Kiwi:/ })).toHaveLength(
+        0,
+      ),
+    );
+    fireEvent.click(option);
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('button', { name: /^Kiwi:/ }).length,
+      ).toBeGreaterThan(0),
+    );
+  });
+});
+
+describe('enfeites de época', () => {
+  it('mostra o enfeite da época e desliga pelas Configurações', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 15, 12) });
+    try {
+      await renderApp(freshRepository(), '/configuracoes');
+      const option = screen.getByRole('checkbox', {
+        name: /Enfeites de época/,
+      });
+      expect(option).toBeChecked();
+      expect(
+        screen.getByText('Agora: São João, até 30/06/2026.'),
+      ).toBeVisible();
+      expect(screen.queryByRole('radio', { name: 'Natal' })).toBeNull();
+      expect(
+        document.querySelector('.season-garland[data-season="saojoao"]'),
+      ).not.toBeNull();
+      fireEvent.click(option);
+      expect(localStorage.getItem('itsrayssa-system:seasonal')).toBe('off');
+      await waitFor(() =>
+        expect(document.querySelector('.season-garland')).toBeNull(),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('fluxo da professora', () => {
   it('cadastra aluno, registra aula com lição, vê o progresso e recebe a mensalidade', async () => {
     const repository = await seeded({});
-    await renderApp(repository, '/licoes');
+    await renderApp(repository, '/alunos');
+    // A aba Lições saiu do menu: cada aluno tem as próprias lições.
+    expect(
+      within(mainNav()).queryByRole('link', { name: 'Lições' }),
+    ).not.toBeInTheDocument();
 
-    // 1. Catálogo de lições
-    fireEvent.change(screen.getByLabelText('Material'), {
-      target: { value: 'Book 1' },
-    });
-    fireEvent.change(screen.getByLabelText('Lições'), {
-      target: { value: 'Unit 1: Greetings\nUnit 2: Family\n' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '2 lições adicionadas em Book 1.',
-    );
-
-    // 2. Cadastro do aluno
-    fireEvent.click(within(mainNav()).getByRole('link', { name: 'Alunos' }));
+    // 1. Cadastro do aluno
     fireEvent.click(screen.getByRole('button', { name: 'Novo aluno' }));
     fireEvent.change(screen.getByLabelText('Nome do aluno'), {
       target: { value: 'Aluno Teste' },
@@ -198,20 +364,28 @@ describe('fluxo da professora', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Aluno cadastrado.')).toBeInTheDocument();
 
+    // 2. Lições do aluno, na aba Lições da ficha
+    const tabs = () =>
+      screen.getByRole('navigation', { name: 'Seções do aluno' });
+    fireEvent.click(within(tabs()).getByRole('link', { name: 'Lições' }));
+    fireEvent.change(screen.getByLabelText('Material'), {
+      target: { value: 'Book 1' },
+    });
+    fireEvent.change(screen.getByLabelText('Lições'), {
+      target: { value: 'Unit 1: Greetings\nUnit 2: Family\n' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '2 lições adicionadas em Book 1.',
+    );
+    expect(screen.getByText('0 de 2 lições')).toBeInTheDocument();
+
     // 3. Relatório de aula
     fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
     await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
     fireEvent.change(screen.getByLabelText('O que vimos'), {
       target: { value: 'Greetings and introductions' },
     });
-    // Aluno novo ainda não tem material: as lições ficam ocultas até a
-    // professora mostrar os materiais.
-    expect(
-      screen.queryByRole('checkbox', { name: /Unit 1/ }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Mostrar todas as lições/ }),
-    );
     fireEvent.click(screen.getByRole('checkbox', { name: /Unit 1/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Muito bom' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Pouco' }));
@@ -228,11 +402,8 @@ describe('fluxo da professora', () => {
     expect(screen.getByText('Desempenho: Muito bom')).toBeInTheDocument();
 
     // 4. Lições já feitas
-    const tabs = () =>
-      screen.getByRole('navigation', { name: 'Seções do aluno' });
     fireEvent.click(within(tabs()).getByRole('link', { name: 'Lições' }));
-    // Só a lição marcada no relatório passou a ser do aluno.
-    expect(screen.getByText('1 de 1 lição')).toBeInTheDocument();
+    expect(screen.getByText('1 de 2 lições')).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: 'Progresso em Book 1' }),
     ).toHaveAttribute('aria-valuenow', '1');
@@ -626,6 +797,39 @@ describe('financeiro', () => {
         within(mainNav()).getByRole('link', { name: 'Financeiro' }),
       ).toBeInTheDocument(),
     );
+    // Nota emitida: o Kiwi fecha os olhos e tira o balão de exclamação.
+    const kiwi = screen.getAllByRole('button', {
+      name: 'Kiwi: nenhum aviso',
+    })[0]!;
+    expect(kiwi.querySelector('.kiwi-alert')).toBeNull();
+    expect(kiwi.querySelector('.kiwi-art__eye-open')).toBeNull();
+  });
+
+  it('o Kiwi avisa a nota fiscal a emitir e leva ao Financeiro', async () => {
+    await renderApp(await seeded({ students, payments }));
+    // Um Kiwi na barra superior e outro na lateral; o CSS mostra um.
+    const kiwi = screen.getAllByRole('button', { name: 'Kiwi: 1 aviso' })[0]!;
+    expect(kiwi).toHaveAttribute('aria-expanded', 'false');
+    // Com pendência: balão de HQ com exclamação e olhos abertos.
+    expect(kiwi.querySelector('.kiwi-alert')).not.toBeNull();
+    expect(kiwi.querySelector('.kiwi-art__eye-open')).not.toBeNull();
+    fireEvent.click(kiwi);
+    expect(kiwi).toHaveAttribute('aria-expanded', 'true');
+    // Aberto, o "!" vira o balão de fala.
+    expect(kiwi.querySelector('.kiwi-alert')).toBeNull();
+    const bubble = screen.getByRole('region', { name: 'Avisos do Kiwi' });
+    expect(
+      within(bubble).getByText('Você tem 1 nota fiscal a emitir.'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(bubble).getByRole('link', { name: 'Abrir Financeiro' }),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Financeiro' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Avisos do Kiwi' }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -750,51 +954,88 @@ describe('escolas de inglês', () => {
 });
 
 describe('lições do aluno', () => {
-  it('escolhe na ficha quais lições aparecem para o aluno', async () => {
+  it('cada aluno tem as próprias lições, editadas na ficha', async () => {
     const curriculum = [
       { id: 'l1', material: 'Book 1', title: 'Unit 1', order: 1 },
       { id: 'l2', material: 'Book 1', title: 'Unit 2', order: 2 },
-      { id: 'l3', material: 'Book 2', title: 'Unit A', order: 1 },
-    ];
-    const repository = await seeded({ students: [makeStudent()], curriculum });
+    ].map((lesson) => ({ ...lesson, studentId: 'aluno-1' }));
+    const repository = await seeded({
+      students: [
+        makeStudent(),
+        makeStudent({ id: 'outro', name: 'Outro Aluno' }),
+      ],
+      curriculum: [
+        ...curriculum,
+        {
+          id: 'l3',
+          material: 'Book 2',
+          title: 'Unit A',
+          order: 1,
+          studentId: 'outro',
+        },
+        // Lição do antigo catálogo, guardada sem dono: não aparece.
+        {
+          id: 'l4',
+          material: 'Book 3',
+          title: 'Unit X',
+          order: 1,
+          studentId: null,
+        },
+      ],
+    });
     await renderApp(repository, '/alunos/aluno-1/licoes');
-    expect(screen.getByText(/^Nenhuma lição escolhida/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Unit 2' }));
-    expect(
-      await screen.findByRole('progressbar', { name: 'Progresso em Book 1' }),
-    ).toHaveAttribute('aria-valuemax', '1');
+    expect(screen.getByText('Unit 1')).toBeInTheDocument();
+    expect(screen.getByText('0 de 2 lições')).toBeInTheDocument();
+    expect(screen.queryByText('Unit A')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unit X')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Unit 1' }));
+    const edit = await screen.findByRole('dialog', {
+      name: 'Editar lição',
+      hidden: true,
+    });
+    fireEvent.change(within(edit).getByLabelText('Nome da lição'), {
+      target: { value: 'Unit 1: Greetings' },
+    });
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Marcar todas as lições de Book 2',
+      within(edit).getByRole('button', { name: 'Salvar', hidden: true }),
+    );
+    expect(
+      await screen.findByText('Lição “Unit 1: Greetings” atualizada.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir Unit 2' }));
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Excluir “Unit 2”?',
+      hidden: true,
+    });
+    fireEvent.click(
+      within(confirm).getByRole('button', {
+        name: 'Excluir lição',
+        hidden: true,
       }),
     );
     expect(
-      await screen.findByRole('progressbar', { name: 'Progresso em Book 2' }),
+      await screen.findByText('Lição “Unit 2” excluída.'),
     ).toBeInTheDocument();
 
+    // No relatório de aula, só as lições deste aluno.
     fireEvent.click(screen.getByRole('button', { name: 'Registrar aula' }));
     await screen.findByRole('heading', { level: 1, name: 'Registrar aula' });
     expect(
-      screen.getByRole('checkbox', { name: /Unit 2/ }),
+      screen.getByRole('checkbox', { name: 'Unit 1: Greetings' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('checkbox', { name: /Unit A/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('checkbox', { name: /Unit 1/ }),
+      screen.queryByRole('checkbox', { name: /Unit A|Unit X|Unit 2/ }),
     ).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Mostrar todas as lições (1 oculta)',
-      }),
-    );
-    expect(
-      screen.getByRole('checkbox', { name: /Unit 1/ }),
-    ).toBeInTheDocument();
 
     const stored = await repository.load();
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
-    expect(stored.data.students[0]!.lessonIds).toEqual(['l2', 'l3']);
+    expect(stored.data.curriculum.map((lesson) => lesson.title)).toEqual([
+      'Unit 1: Greetings',
+      'Unit A',
+      'Unit X',
+    ]);
   });
 });
 
@@ -833,6 +1074,55 @@ describe('aluno sem contrato', () => {
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
     expect(stored.data.students[0]).toMatchObject({ hasContract: false });
     expect(stored.data.reports).toHaveLength(1);
+  });
+});
+
+describe('aluno sem contrato com mensalidade', () => {
+  it('marca "Gera mensalidade" e passa a ser cobrado todo mês', async () => {
+    const repository = freshRepository();
+    await renderApp(repository, '/alunos/novo');
+    fireEvent.change(screen.getByLabelText('Nome do aluno'), {
+      target: { value: 'Aluna Mensal' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Sem contrato' }));
+    expect(
+      screen.queryByLabelText('Valor da mensalidade'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Gera mensalidade/ }));
+    // Início das mensalidades já vem com hoje; sem duração de contrato.
+    expect(
+      screen.getByLabelText('Início das mensalidades'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Duração do contrato (meses)'),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Valor da mensalidade'), {
+      target: { value: '35000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar aluno' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Aluna Mensal' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Sem contrato, desde/)).toBeInTheDocument();
+
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
+    expect(stored.data.students[0]).toMatchObject({
+      hasContract: false,
+      chargesMonthly: true,
+      billingStart: todayIso(),
+      monthlyFeeCents: 35000,
+    });
+
+    fireEvent.click(
+      within(mainNav()).getByRole('link', { name: 'Financeiro' }),
+    );
+    const region = await screen.findByRole('region', {
+      name: /^Mensalidades de/,
+    });
+    expect(
+      within(region).getByRole('link', { name: 'Aluna Mensal' }),
+    ).toBeInTheDocument();
   });
 });
 

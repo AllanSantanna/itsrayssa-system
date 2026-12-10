@@ -95,35 +95,16 @@ export function deleteStudent(data: AppData, studentId: string): AppData {
     vacations: data.vacations.filter(
       (vacation) => vacation.studentId !== studentId,
     ),
+    curriculum: data.curriculum.filter(
+      (lesson) => lesson.studentId !== studentId,
+    ),
   };
-}
-
-/** Define as lições do catálogo escolhidas para o aluno. */
-export function setStudentLessons(
-  data: AppData,
-  studentId: string,
-  lessonIds: readonly string[],
-): AppData {
-  return updateStudent(data, studentId, (student) => ({
-    ...student,
-    lessonIds: [...new Set(lessonIds)],
-  }));
 }
 
 /* ---------- Relatórios de aula ---------- */
 
-/**
- * Grava o relatório. Lições marcadas que ainda não eram do aluno passam a
- * ser (foi a professora quem marcou).
- */
 export function saveReport(data: AppData, report: LessonReport): AppData {
-  const saved = { ...data, reports: upsert(data.reports, report) };
-  const student = data.students.find((item) => item.id === report.studentId);
-  const added = report.curriculumIds.filter(
-    (id) => !student?.lessonIds.includes(id),
-  );
-  if (!student || added.length === 0) return saved;
-  return setStudentLessons(saved, student.id, [...student.lessonIds, ...added]);
+  return { ...data, reports: upsert(data.reports, report) };
 }
 
 export function deleteReport(data: AppData, reportId: string): AppData {
@@ -133,17 +114,22 @@ export function deleteReport(data: AppData, reportId: string): AppData {
   };
 }
 
-/* ---------- Catálogo de lições ---------- */
+/* ---------- Lições de cada aluno ---------- */
 
-/** Acrescenta várias lições ao fim de um material, na ordem dada. */
+/** Acrescenta várias lições ao fim de um material do aluno, na ordem dada. */
 export function addCurriculumLessons(
   data: AppData,
+  studentId: string,
   material: string,
   titles: readonly string[],
 ): AppData {
-  const start = nextOrder(data.curriculum, material);
+  const own = data.curriculum.filter(
+    (lesson) => lesson.studentId === studentId,
+  );
+  const start = nextOrder(own, material);
   const added: CurriculumLesson[] = titles.map((title, index) => ({
     id: newId(),
+    studentId,
     material,
     title,
     order: start + index,
@@ -158,7 +144,7 @@ export function updateCurriculumLesson(
   return { ...data, curriculum: upsert(data.curriculum, lesson) };
 }
 
-/** Remove a lição do catálogo, das aulas que a citavam e dos alunos. */
+/** Remove a lição do aluno e das aulas que a citavam. */
 export function deleteCurriculumLesson(
   data: AppData,
   lessonId: string,
@@ -166,14 +152,6 @@ export function deleteCurriculumLesson(
   return {
     ...data,
     curriculum: data.curriculum.filter((lesson) => lesson.id !== lessonId),
-    students: data.students.map((student) =>
-      student.lessonIds.includes(lessonId)
-        ? {
-            ...student,
-            lessonIds: student.lessonIds.filter((id) => id !== lessonId),
-          }
-        : student,
-    ),
     reports: data.reports.map((report) =>
       report.curriculumIds.includes(lessonId)
         ? {

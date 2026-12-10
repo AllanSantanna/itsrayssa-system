@@ -106,17 +106,27 @@ a {
   text-decoration: none;
 }
 .brand__mark {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
   width: 34px;
-  height: 34px;
-  border-radius: var(--control-radius);
-  background: linear-gradient(
-    135deg,
-    var(--color-hero-start),
-    var(--color-hero-end)
-  );
-  color: var(--color-on-hero);
+  height: 36px;
+}
+.brand__mark svg {
+  width: 100%;
+  height: 100%;
+}
+.brand__chat-primary {
+  fill: var(--color-logo-primary);
+}
+.brand__chat-secondary {
+  fill: var(--color-logo-secondary);
+  stroke: var(--color-logo-secondary-stroke);
+  stroke-width: 1.4;
+}
+.brand__chat-lines {
+  stroke: var(--color-logo-lines);
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 .brand__text small {
   display: block;
@@ -239,7 +249,7 @@ a {
     flex-direction: column;
     gap: var(--space-1);
   }
-  .sidebar a:not(.brand) {
+  .sidebar nav a {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -251,11 +261,11 @@ a {
     font-weight: var(--weight-medium);
     text-decoration: none;
   }
-  .sidebar a:not(.brand):hover {
+  .sidebar nav a:hover {
     background: var(--color-surface-muted);
     color: var(--color-foreground);
   }
-  .sidebar a[aria-current='page'] {
+  .sidebar nav a[aria-current='page'] {
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
     font-weight: var(--weight-semibold);
@@ -1081,6 +1091,10 @@ textarea.control {
   min-height: 40px;
   font-size: var(--text-sm);
 }
+/* Selo e ações da lição ficam numa linha só, mesmo no celular. */
+.lesson-item .list-row__side {
+  flex-wrap: nowrap;
+}
 .lesson-item__mark {
   display: grid;
   flex-shrink: 0;
@@ -1376,46 +1390,6 @@ textarea.control {
   text-align: left;
 }
 
-/* Escolha das lições do aluno (aba Lições) e alternância no relatório */
-.lesson-choice {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  margin: 0;
-  padding: var(--space-3) 0 0;
-  border: 0;
-  border-top: 1px solid var(--color-border);
-}
-.lesson-choice legend {
-  float: left;
-  width: 100%;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-.lesson-choice__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.lesson-choice__items {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-}
-@media (min-width: 640px) {
-  .lesson-choice__items {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.lesson-picker__toggle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
 /* Pergunta e ações de renovação de contrato */
 .renewal {
   display: flex;
@@ -1690,6 +1664,306 @@ textarea.control {
   border-radius: var(--control-radius);
   background: var(--color-surface-muted);
 }
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Kiwi, o mascote: anda sobre a faixa de tema (lateral) ou fica parado na
+ * barra superior (celular e tablet). O balão mostra as pendências. */
+.kiwi-mascot {
+  --kiwi-width: 92px;
+  --kiwi-height: 72px;
+}
+/* Na barra superior (60 px), o Kiwi cresce só até caber nela. */
+.kiwi-mascot--compact {
+  --kiwi-width: 66px;
+  --kiwi-height: 52px;
+}
+.kiwi-mascot--walk {
+  position: relative;
+  height: calc(var(--kiwi-height) + 2px);
+}
+.kiwi {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--kiwi-width);
+  height: var(--kiwi-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: transparent;
+  cursor: pointer;
+}
+.kiwi-mascot--walk .kiwi {
+  position: absolute;
+  bottom: 0;
+  transition-property: left;
+  transition-timing-function: linear;
+}
+.kiwi-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.kiwi[data-facing='left'] .kiwi-art {
+  transform: scaleX(-1);
+}
+.kiwi-art__leg {
+  fill: none;
+  stroke: var(--color-kiwi-legs);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.kiwi-art__body {
+  fill: var(--color-kiwi-body);
+  stroke: var(--color-kiwi-outline);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.kiwi-art__feathers,
+.kiwi-art__beak,
+.kiwi-art__eye,
+.kiwi-art__tassel {
+  fill: none;
+  stroke-linecap: round;
+}
+.kiwi-art__feathers {
+  stroke: var(--color-kiwi-feather);
+  stroke-width: 1.2;
+}
+.kiwi-art__beak {
+  stroke: var(--color-kiwi-beak);
+  stroke-width: 2.4;
+}
+.kiwi-art__eye {
+  stroke: var(--color-kiwi-eye);
+  stroke-width: 1.4;
+}
+.kiwi-art__cheek {
+  fill: var(--color-kiwi-cheek);
+}
+.kiwi-art__cap-base {
+  fill: var(--color-kiwi-cap-shade);
+}
+.kiwi-art__cap {
+  fill: var(--color-kiwi-cap);
+  stroke: var(--color-kiwi-cap-shade);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.kiwi-art__tassel {
+  stroke: var(--color-kiwi-tassel);
+  stroke-width: 1.2;
+}
+.kiwi-art__tassel-end {
+  fill: var(--color-kiwi-tassel);
+}
+/* Movimentos (data-action do botão). O corpo gira e respira a partir dos
+ * pés (24, 40 no desenho), para as pernas continuarem no chão. Durações das
+ * ações no lugar iguais a ACTION_MS de KiwiMascot.tsx. */
+.kiwi-art__bird {
+  transform-box: view-box;
+  transform-origin: 24px 40px;
+  animation: kiwi-breathe 2.4s ease-in-out infinite;
+}
+.kiwi[data-action='walk'] .kiwi-art__leg {
+  animation: kiwi-step 0.35s ease-in-out infinite alternate;
+}
+.kiwi[data-action='walk'] .kiwi-art__leg--back {
+  animation-direction: alternate-reverse;
+}
+.kiwi[data-action='walk'] .kiwi-art__bird {
+  animation: kiwi-bob 0.35s ease-in-out infinite alternate;
+}
+.kiwi[data-action='peck'] .kiwi-art__bird {
+  animation: kiwi-peck 0.55s ease-in-out 3;
+}
+.kiwi[data-action='hop'] .kiwi-art {
+  animation: kiwi-hop 0.4s ease-out 2;
+}
+@keyframes kiwi-breathe {
+  50% {
+    transform: scale(1.02, 0.97);
+  }
+}
+@keyframes kiwi-step {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(20deg);
+  }
+}
+@keyframes kiwi-bob {
+  to {
+    transform: translateY(-1px);
+  }
+}
+/* Inclina para a frente até o bico encostar no chão e volta. */
+@keyframes kiwi-peck {
+  40%,
+  55% {
+    transform: rotate(26deg);
+  }
+}
+/* O pulo move o desenho todo; a virada (scaleX) é mantida. */
+@keyframes kiwi-hop {
+  40% {
+    translate: 0 -8px;
+  }
+}
+/* Olhos abertos (há pendências): piscam de vez em quando. */
+.kiwi-art__pupil {
+  fill: var(--color-kiwi-eye);
+}
+.kiwi-art__shine {
+  fill: var(--color-kiwi-eye-shine);
+}
+.kiwi-art__eye-open {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kiwi-blink 4s ease-in-out infinite;
+}
+@keyframes kiwi-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+/* Balão de HQ com exclamação sobre a cabeça; a ponta aponta para ela. Vira
+ * junto com o Kiwi (a exclamação é simétrica) e balança de vez em quando. */
+.kiwi-alert {
+  position: absolute;
+  bottom: 108%;
+  left: 60%;
+  width: 34%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  animation: kiwi-alert 2.6s ease-in-out infinite;
+}
+.kiwi[data-facing='left'] .kiwi-alert {
+  left: auto;
+  right: 60%;
+  scale: -1 1;
+}
+/* Na barra superior não cabe acima da cabeça: fica atrás do Kiwi, à esquerda,
+ * com a ponta virada para ele. */
+.kiwi-mascot--compact .kiwi[data-facing] .kiwi-alert {
+  top: 0;
+  bottom: auto;
+  left: auto;
+  right: 82%;
+  width: 40%;
+  scale: -1 1;
+}
+.kiwi-alert__balloon {
+  fill: var(--color-surface);
+  stroke: var(--color-foreground);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.kiwi-alert__mark {
+  fill: none;
+  stroke: var(--color-error);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.kiwi-alert__dot {
+  fill: var(--color-error);
+}
+@keyframes kiwi-alert {
+  0%,
+  70%,
+  100% {
+    rotate: 0deg;
+  }
+  78% {
+    rotate: -10deg;
+  }
+  86% {
+    rotate: 8deg;
+  }
+  93% {
+    rotate: -4deg;
+  }
+}
+/* Balão de fala de HQ: sai da cabeça do Kiwi, com contorno e ponta. */
+.kiwi-bubble {
+  position: absolute;
+  z-index: 40;
+  bottom: calc(100% + 14px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--color-foreground);
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-sm);
+}
+/* A ponta cobre o trecho do contorno onde encosta (fica "aberta" para o
+ * balão) e aponta para a cabeça; a posição na lateral vem do componente. */
+.kiwi-bubble__tail {
+  position: absolute;
+  top: calc(100% - 1px);
+  width: 24px;
+  height: 18px;
+  overflow: visible;
+}
+.kiwi-bubble__tail path {
+  fill: var(--color-surface);
+  stroke: var(--color-foreground);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+/* Na barra superior, o balão abre para baixo, alinhado à borda da tela (a
+ * barra é o bloco de referência). */
+.kiwi-mascot--compact .kiwi-bubble {
+  top: calc(100% + 14px);
+  bottom: auto;
+  left: auto;
+  right: var(--space-4);
+  width: min(320px, calc(100vw - 2 * var(--space-4)));
+}
+/* Ponta para cima, sob o Kiwi: botão de tema e espaço ficam à direita dele. */
+.kiwi-mascot--compact .kiwi-bubble__tail {
+  top: auto;
+  bottom: calc(100% - 1px);
+  right: calc(
+    var(--control-height) + var(--space-2) + var(--kiwi-width) / 2 - 12px
+  );
+  rotate: 180deg;
+}
+.kiwi-bubble__title {
+  font-weight: var(--weight-semibold);
+}
+.kiwi-bubble__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kiwi-bubble__list li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.kiwi-bubble__actions {
+  display: flex;
+  justify-content: flex-end;
+}
 .flash__row {
   display: flex;
   flex-wrap: wrap;
@@ -1827,11 +2101,152 @@ textarea.control {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  /* Exceção documentada (docs/design-system/accessibility.md): o Kiwi com
+   * "Sempre animado", escolha explícita em Configurações > Aparência. */
+  *:not([data-motion='always'], [data-motion='always'] *),
   *::before,
   *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Enfeites de época (app/seasons): faixa no alto do conteúdo e acessório do
+ * Kiwi. A faixa ocupa o espaço do respiro superior do conteúdo. */
+.season-garland {
+  height: 24px;
+  margin: calc(-1 * var(--space-6)) 0 var(--space-2);
+  pointer-events: none;
+}
+.season-garland svg {
+  display: block;
+}
+.season-wire {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+.season-streamer {
+  fill: none;
+  stroke: var(--color-season-magenta);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.season-outline {
+  stroke: var(--color-border-strong);
+  stroke-width: 0.6;
+}
+.season-egg-stripe {
+  fill: none;
+  stroke: var(--color-season-white);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.season-mask-edge {
+  stroke: var(--color-season-gold);
+  stroke-width: 0.7;
+}
+.season-fill-red {
+  fill: var(--color-season-red);
+}
+.season-fill-gold {
+  fill: var(--color-season-gold);
+}
+.season-fill-green {
+  fill: var(--color-season-green);
+}
+.season-fill-blue {
+  fill: var(--color-season-blue);
+}
+.season-fill-magenta {
+  fill: var(--color-season-magenta);
+}
+.season-fill-teal {
+  fill: var(--color-season-teal);
+}
+.season-fill-purple {
+  fill: var(--color-season-purple);
+}
+.season-fill-pink {
+  fill: var(--color-season-pink);
+}
+.season-fill-mint {
+  fill: var(--color-season-mint);
+}
+.season-fill-lilac {
+  fill: var(--color-season-lilac);
+}
+.season-fill-yellow {
+  fill: var(--color-season-yellow);
+}
+.season-fill-white {
+  fill: var(--color-season-white);
+}
+.season-fill-straw {
+  fill: var(--color-season-straw);
+}
+.season-fill-socket {
+  fill: var(--color-season-socket);
+}
+
+.season-fill-orange {
+  fill: var(--color-season-orange);
+}
+.season-fill-wood {
+  fill: var(--color-season-wood);
+}
+.season-mask-hole {
+  fill: var(--color-season-mask-hole);
+  stroke: var(--color-season-gold);
+  stroke-width: 1;
+}
+.season-egg-stripe--wide {
+  stroke-width: 2;
+}
+.season-ribbon {
+  fill: none;
+  stroke: var(--color-season-gold);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+/* Canto do cartão de boas-vindas: o texto ganha espaço à direita. */
+.hero {
+  position: relative;
+}
+.hero:has(> .season-ornament) {
+  padding-right: calc(var(--space-6) + 64px);
+}
+.season-ornament {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .hero:has(> .season-ornament) {
+    padding-right: calc(var(--space-8) + 96px);
+  }
+  .season-ornament {
+    top: 50%;
+    right: var(--space-6);
+    width: 96px;
+    height: 96px;
+    transform: translateY(-50%);
+  }
+}
+/* Chão da faixa do Kiwi: o enfeite fica atrás dele, no canto direito. */
+.sidebar__stage {
+  position: relative;
+  min-height: 26px;
+}
+.season-ground {
+  position: absolute;
+  right: var(--space-2);
+  bottom: 0;
+  width: 60px;
+  height: 26px;
+  pointer-events: none;
 }

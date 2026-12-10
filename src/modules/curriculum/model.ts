@@ -4,11 +4,16 @@ import {
   isRecord,
 } from '../../shared/validation';
 import { isTaught, type LessonReport } from '../lessons/model';
-import type { Student } from '../students/model';
 
-/** Lição do material usado pela professora (catálogo). */
+/** Lição de um aluno: cada aluno tem as próprias lições (pedido de 10/12/2026). */
 export interface CurriculumLesson {
   id: string;
+  /**
+   * Aluno dono da lição. `null`: lição do antigo catálogo geral que não
+   * estava com nenhum aluno; fica guardada, sem aparecer (decisão de
+   * 10/12/2026).
+   */
+  studentId: string | null;
   /** Material ou nível (ex.: "Book 1"); agrupa as lições. */
   material: string;
   title: string;
@@ -20,6 +25,7 @@ export function isCurriculumLesson(value: unknown): value is CurriculumLesson {
   if (!isRecord(value)) return false;
   return (
     isNonEmptyString(value.id) &&
+    (value.studentId === null || isNonEmptyString(value.studentId)) &&
     isNonEmptyString(value.material) &&
     isNonEmptyString(value.title) &&
     isIntegerBetween(value.order, 1, 100_000)
@@ -80,23 +86,12 @@ export function nextOrder(
   );
 }
 
-/**
- * Lições que aparecem para o aluno, agrupadas por material: as escolhidas
- * para ele e, para não esconder o que já foi registrado, as indicadas em
- * `keep`. Materiais sem nenhuma dessas lições ficam de fora.
- */
-export function lessonsForStudent(
-  groups: readonly { material: string; lessons: CurriculumLesson[] }[],
-  student: Student,
-  keep: readonly string[] = [],
+/** Lições de um aluno, agrupadas por material. */
+export function lessonsOfStudent(
+  lessons: readonly CurriculumLesson[],
+  studentId: string,
 ): { material: string; lessons: CurriculumLesson[] }[] {
-  return groups
-    .map((group) => ({
-      material: group.material,
-      lessons: group.lessons.filter(
-        (lesson) =>
-          student.lessonIds.includes(lesson.id) || keep.includes(lesson.id),
-      ),
-    }))
-    .filter((group) => group.lessons.length > 0);
+  return groupByMaterial(
+    lessons.filter((lesson) => lesson.studentId === studentId),
+  );
 }
