@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
-import { useNavigation } from '../../app/navigation';
+import { useNavigation } from '../../app/navigationContext';
 import { schoolChargesForMonth } from '../billing/schools';
 import { SchoolChargeBadge } from '../billing/SchoolIncome';
 import { initials } from '../students/model';

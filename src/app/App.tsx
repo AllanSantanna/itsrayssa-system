@@ -20,7 +20,7 @@ import type { StateRepository } from '../shared/storage/stateRepository';
 import { appStateSchema, DATABASE_NAME, type AppData } from './appState';
 import { Navigation, TopBar, type NavAlert } from './Navigation';
 import { SeasonGarland } from './seasons/SeasonGarland';
-import { NavigationContext } from './navigation';
+import { NavigationContext } from './navigationContext';
 import {
   APP_NAME,
   pathOf,

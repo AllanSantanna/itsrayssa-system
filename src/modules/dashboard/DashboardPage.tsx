@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
-import { useNavigation } from '../../app/navigation';
+import { useNavigation } from '../../app/navigationContext';
 import { SeasonOrnament } from '../../app/seasons/SeasonArt';
 import type { Commit } from '../../app/useAppState';
 import { ChargeList } from '../billing/ChargeList';
