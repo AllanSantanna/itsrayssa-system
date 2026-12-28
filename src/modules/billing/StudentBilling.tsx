@@ -4,7 +4,7 @@ import type { Student } from '../students/model';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { StatCard } from '../../shared/components/StatCard';
 import { todayIso } from '../../shared/dates/civilDate';
-import { formatCents } from '../../shared/money/money';
+import { useAmounts } from '../../shared/money/useAmounts';
 import { ChargeList } from './ChargeList';
 import { chargesOfStudent, monthTotals } from './model';
 
@@ -18,6 +18,7 @@ export function StudentBilling({
   commit: Commit;
   student: Student;
 }) {
+  const { formatCents } = useAmounts();
   const charges = chargesOfStudent(student, data, todayIso());
   const totals = monthTotals(charges);
   const invoices = charges.filter((charge) => charge.invoicePending).length;

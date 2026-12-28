@@ -13,7 +13,7 @@ import {
   nextBirthday,
   todayIso,
 } from '../../shared/dates/civilDate';
-import { formatCents } from '../../shared/money/money';
+import { useAmounts } from '../../shared/money/useAmounts';
 import { formatPhone } from '../../shared/phone/phone';
 import { contractEnd, contractState, whatsappUrl, type Student } from './model';
 import { monthsLabel } from './presentation';
@@ -29,6 +29,7 @@ export function StudentSummary({
   commit: Commit;
   student: Student;
 }) {
+  const { formatCents } = useAmounts();
   const [renewalMessage, setRenewalMessage] = useState<string | null>(null);
   const today = todayIso();
   const contract = contractState(student, today);

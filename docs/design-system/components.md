@@ -20,10 +20,28 @@ internos usam `AppLink` ([src/app/AppLink.tsx](../../src/app/AppLink.tsx)).
 | Formulário curto sobre a tela       | `Modal`                                                          | Registrar pagamento, editar lição                                |
 | Trocar tema claro/escuro            | `ThemeToggle`                                                    | Já presente na barra superior e na lateral                       |
 | Trocar a paleta de cores            | `PaletteChoice`                                                  | Já presente em Configurações > Aparência                         |
+| Ocultar ou mostrar valores          | `AmountsToggle`                                                  | Já presente no Início e no Financeiro; ver abaixo                |
 | Avisos do mascote                   | `KiwiMascot` (liga/desliga com `MascotChoice`)                   | Já presente na lateral e na barra superior; ver abaixo           |
 
 Em listas com várias ações iguais, dê a cada botão um `aria-label` com o
 contexto (ex.: “Registrar pagamento: Ana, dezembro de 2026”).
+
+### Ocultar valores
+
+[AmountsToggle](../../src/shared/money/AmountsToggle.tsx) é o botão de olho, como
+nos aplicativos de banco, para mostrar o sistema a alguém sem revelar ganhos.
+
+- **Onde:** no Início (Resumo do mês) e no cabeçalho do Financeiro. A escolha
+  vale para o sistema todo, inclusive as fichas de aluno e de escola, e fica só
+  no aparelho (`itsrayssa-system:amounts`; sem escolha salva, os valores
+  aparecem).
+- **Como exibir dinheiro numa tela:** use `formatCents` de
+  [useAmounts](../../src/shared/money/useAmounts.ts), nunca direto de `money.ts`.
+  Oculto, todo valor vira `R$ ••••`, sem indicar a grandeza.
+- **Exceções:** campos de digitação (`MoneyInput`) mostram o valor, porque a
+  professora precisa conferir o que grava. No gráfico, as colunas mantêm as
+  proporções entre os meses, sem valores no eixo, na dica, na tabela nem no
+  nome acessível.
 
 ### Kiwi, o mascote
 

@@ -22,7 +22,7 @@ import {
   monthOf,
   todayIso,
 } from '../../shared/dates/civilDate';
-import { formatCents } from '../../shared/money/money';
+import { useAmounts } from '../../shared/money/useAmounts';
 import { formatPhone, whatsappUrl } from '../../shared/phone/phone';
 import type { School } from './model';
 import { SchoolNotFound } from './SchoolFormPage';
@@ -37,6 +37,7 @@ export function SchoolPage({
   commit: Commit;
   schoolId: string;
 }) {
+  const { formatCents } = useAmounts();
   const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const school = data.schools.find((item) => item.id === schoolId);

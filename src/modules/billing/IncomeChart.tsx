@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { MONTH_SHORT } from '../../shared/dates/calendar';
 import { formatMonth } from '../../shared/dates/civilDate';
-import { formatCents, formatCentsCompact } from '../../shared/money/money';
+import { useAmounts } from '../../shared/money/useAmounts';
 import { axisTicks, type MonthIncome } from './income';
 
 const shortMonth = (month: string) =>
   MONTH_SHORT[Number(month.slice(5, 7)) - 1] ?? month;
 
-function describe(item: MonthIncome): string {
+function describe(
+  item: MonthIncome,
+  hidden: boolean,
+  formatCents: (cents: number) => string,
+): string {
+  if (hidden) return `${formatMonth(item.month)}: valores ocultos`;
   return `${formatMonth(item.month)}: ${formatCents(item.totalCents)} (alunos ${formatCents(item.studentsCents)}, escolas ${formatCents(item.schoolsCents)})`;
 }
 
@@ -15,8 +20,10 @@ function describe(item: MonthIncome): string {
  * Colunas empilhadas com o que entrou em cada mês: mensalidades de alunos
  * embaixo e escolas de inglês em cima. Tem legenda, dica ao passar o mouse
  * ou focar a coluna, valor do mês mais recente e tabela com todos os valores.
+ * Com os valores ocultos, ficam só as proporções entre os meses.
  */
 export function IncomeChart({ income }: { income: readonly MonthIncome[] }) {
+  const { hidden, formatCents, formatCentsCompact } = useAmounts();
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(0, ...income.map((item) => item.totalCents));
   const ticks = axisTicks(max);
@@ -83,7 +90,7 @@ export function IncomeChart({ income }: { income: readonly MonthIncome[] }) {
                       <button
                         type="button"
                         className="income-chart__hit"
-                        aria-label={describe(item)}
+                        aria-label={describe(item, hidden, formatCents)}
                         onMouseEnter={() => setActive(index)}
                         onMouseLeave={() => setActive(null)}
                         onFocus={() => setActive(index)}

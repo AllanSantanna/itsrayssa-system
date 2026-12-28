@@ -41,7 +41,8 @@ import {
   todayIso,
 } from '../../shared/dates/civilDate';
 import { formatDateTime } from '../../shared/dates/dateTime';
-import { formatCents } from '../../shared/money/money';
+import { AmountsToggle } from '../../shared/money/AmountsToggle';
+import { useAmounts } from '../../shared/money/useAmounts';
 import { backupAge, BACKUP_REMINDER_DAYS } from './backupAge';
 
 /** Quantas linhas cada quadro do Início mostra antes do link "Ver tudo". */
@@ -63,6 +64,7 @@ export function DashboardPage({
   commit: Commit;
 }) {
   const { navigate } = useNavigation();
+  const { formatCents } = useAmounts();
   const backup = useBackupExport(commit);
   const [renewalMessage, setRenewalMessage] = useState<string | null>(null);
   const now = new Date();
@@ -197,6 +199,10 @@ export function DashboardPage({
         </section>
       ) : (
         <>
+          <div className="card__header">
+            <h2>Resumo do mês</h2>
+            <AmountsToggle />
+          </div>
           <dl className="stat-grid">
             <StatCard
               label="Alunos ativos"
