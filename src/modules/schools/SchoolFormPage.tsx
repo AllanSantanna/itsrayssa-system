@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
 import { deleteSchool, saveSchool } from '../../app/commands';
-import { useNavigation } from '../../app/navigation';
+import { useNavigation } from '../../app/navigationContext';
 import type { Commit } from '../../app/useAppState';
 import { ActionButton } from '../../shared/components/ActionButton';
 import { Button } from '../../shared/components/Button';

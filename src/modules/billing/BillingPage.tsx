@@ -17,7 +17,8 @@ import {
   monthOf,
   todayIso,
 } from '../../shared/dates/civilDate';
-import { formatCents } from '../../shared/money/money';
+import { AmountsToggle } from '../../shared/money/AmountsToggle';
+import { useAmounts } from '../../shared/money/useAmounts';
 import { ChargeList } from './ChargeList';
 import { IncomeChart } from './IncomeChart';
 import { monthlyIncome } from './income';
@@ -76,6 +77,7 @@ export function BillingPage({
   /** `null`: mês atual. */
   month: string | null;
 }) {
+  const { formatCents } = useAmounts();
   const [filter, setFilter] = useState<ChargeFilter>('all');
   const [order, setOrder] = useState<ChargeOrder>('due');
   const [term, setTerm] = useState('');
@@ -121,23 +123,26 @@ export function BillingPage({
         title="Financeiro"
         description="Mensalidades, pagamentos e notas fiscais."
         actions={
-          <nav className="month-nav" aria-label="Mês">
-            <AppLink
-              className="icon-button"
-              to={{ name: 'billing', month: previous }}
-              aria-label={`Mês anterior: ${formatMonth(previous)}`}
-            >
-              <Icon name="chevronLeft" />
-            </AppLink>
-            <strong className="capitalize">{formatMonth(month)}</strong>
-            <AppLink
-              className="icon-button"
-              to={{ name: 'billing', month: next }}
-              aria-label={`Próximo mês: ${formatMonth(next)}`}
-            >
-              <Icon name="chevronRight" />
-            </AppLink>
-          </nav>
+          <>
+            <AmountsToggle />
+            <nav className="month-nav" aria-label="Mês">
+              <AppLink
+                className="icon-button"
+                to={{ name: 'billing', month: previous }}
+                aria-label={`Mês anterior: ${formatMonth(previous)}`}
+              >
+                <Icon name="chevronLeft" />
+              </AppLink>
+              <strong className="capitalize">{formatMonth(month)}</strong>
+              <AppLink
+                className="icon-button"
+                to={{ name: 'billing', month: next }}
+                aria-label={`Próximo mês: ${formatMonth(next)}`}
+              >
+                <Icon name="chevronRight" />
+              </AppLink>
+            </nav>
+          </>
         }
       />
       <div className="stack">

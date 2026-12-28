@@ -1,6 +1,6 @@
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
-import { useNavigation } from '../../app/navigation';
+import { useNavigation } from '../../app/navigationContext';
 import { ActionButton } from '../../shared/components/ActionButton';
 import { Badge } from '../../shared/components/Badge';
 import { EmptyState } from '../../shared/components/EmptyState';

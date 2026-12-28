@@ -17,7 +17,8 @@ import {
   todayIso,
 } from '../shared/dates/civilDate';
 import { formatCents } from '../shared/money/money';
-import { makeStudent } from '../test/fixtures';
+import { AMOUNTS_STORAGE_KEY } from '../shared/money/amountVisibility';
+import { makeSchool, makeStudent } from '../test/fixtures';
 import { setMascotVisible } from './mascot/mascotPreference';
 import { App } from './App';
 import { appStateSchema, createInitialData, type AppData } from './appState';
@@ -73,6 +74,69 @@ afterEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.theme;
   delete document.documentElement.dataset.palette;
+});
+
+describe('ocultar valores', () => {
+  const data = () => {
+    const month = monthOf(todayIso());
+    return {
+      students: [
+        makeStudent({ contractStart: `${month}-01`, monthlyFeeCents: 45678 }),
+      ],
+      schools: [makeSchool({ startDate: `${month}-01`, monthlyFeeCents: 0 })],
+      schoolPayments: [
+        {
+          id: 'recebimento-1',
+          schoolId: makeSchool().id,
+          month,
+          receivedOn: todayIso(),
+          amountCents: 98765,
+          description: '',
+          invoiceIssued: false,
+        },
+      ],
+    };
+  };
+  /** Todo o conteúdo, inclusive nomes acessíveis e tabelas recolhidas. */
+  const content = () => screen.getByRole('main').innerHTML;
+  const amount = /R\$(\s|&nbsp;)*\d/;
+
+  it('oculta no Início, lembra a escolha e mostra de novo', async () => {
+    await renderApp(await seeded(data()));
+    expect(content()).toMatch(amount);
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar valores' }));
+    expect(content()).not.toMatch(amount);
+    expect(content()).toContain('R$ ••••');
+    expect(localStorage.getItem(AMOUNTS_STORAGE_KEY)).toBe('hidden');
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar valores' }));
+    expect(content()).toMatch(amount);
+  });
+
+  it.each([
+    '/financeiro',
+    '/alunos/aluno-1',
+    '/alunos/aluno-1/financeiro',
+    `/escolas/${makeSchool().id}`,
+  ])('com a escolha salva, %s abre sem nenhum valor', async (path) => {
+    const repository = await seeded(data());
+    localStorage.setItem(AMOUNTS_STORAGE_KEY, 'hidden');
+    await renderApp(repository, path);
+    expect(content()).not.toMatch(amount);
+    expect(content()).toContain('R$ ••••');
+  });
+
+  it('oculta pelo Financeiro, inclusive no gráfico', async () => {
+    await renderApp(await seeded(data()), '/financeiro');
+    expect(content()).toMatch(amount);
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar valores' }));
+    expect(content()).not.toMatch(amount);
+    const bars = within(
+      screen.getByRole('list', { name: 'Ganhos por mês' }),
+    ).getAllByRole('button', { name: /valores ocultos$/ });
+    expect(bars).toHaveLength(12);
+    fireEvent.focus(bars.at(-1)!);
+    expect(content()).not.toMatch(amount);
+  });
 });
 
 describe('navegação', () => {

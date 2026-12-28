@@ -23,7 +23,7 @@ src/
     components/        Controles e elementos visuais reutilizados
     forms/             Field, Form e leitores de FormData
     dates/             Datas civis e formatação
-    money/             Dinheiro em centavos
+    money/             Dinheiro em centavos e botão de ocultar valores
     storage/           Repositório transacional (IndexedDB)
     theme/             Modo claro/escuro, paleta de cores e seus controles
     styles/            tokens.css (fonte única) e index.css

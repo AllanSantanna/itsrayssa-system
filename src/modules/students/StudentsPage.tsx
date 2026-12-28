@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
-import { useNavigation } from '../../app/navigation';
+import { useNavigation } from '../../app/navigationContext';
 import { chargesForMonth } from '../billing/model';
 import { ChargeBadge } from '../billing/ChargeBadge';
 import { ActionButton } from '../../shared/components/ActionButton';

@@ -246,4 +246,22 @@ export const releases: readonly Release[] = [
       },
     ],
   },
+  {
+    id: '2026-12-28',
+    version: '1.3.0',
+    groups: [
+      {
+        title: 'Financeiro',
+        items: [
+          {
+            id: 'hide-amounts',
+            title: 'Esconder os valores',
+            description:
+              'Toque no olho, no Início ou no Financeiro, para esconder os valores em dinheiro. Toque de novo para mostrar.',
+            icon: 'eyeOff',
+          },
+        ],
+      },
+    ],
+  },
 ];

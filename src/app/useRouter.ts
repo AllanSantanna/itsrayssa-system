@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PAGE_TITLE_ID } from '../shared/components/PageHeader';
-import type { NavigateOptions } from './navigation';
+import type { NavigateOptions } from './navigationContext';
 import { hrefOf, routeFromPath, type Route } from './routes';
 
 function currentRoute(): Route {

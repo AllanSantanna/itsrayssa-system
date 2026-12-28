@@ -3,7 +3,7 @@ import { ThemeToggle } from '../shared/theme/ThemeToggle';
 import { AppLink } from './AppLink';
 import { KiwiMascot, type MascotNotice } from './mascot/KiwiMascot';
 import { SeasonGround } from './seasons/SeasonArt';
-import { useNavigation } from './navigation';
+import { useNavigation } from './navigationContext';
 import {
   APP_NAME,
   SECTIONS,

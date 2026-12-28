@@ -14,7 +14,7 @@ import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { Notice } from '../../shared/components/Notice';
 import { formatDate, formatMonth } from '../../shared/dates/civilDate';
-import { formatCents } from '../../shared/money/money';
+import { useAmounts } from '../../shared/money/useAmounts';
 import { SchoolPaymentDialog } from './SchoolPaymentDialog';
 import {
   receiptsTotal,
@@ -41,6 +41,7 @@ export function SchoolReceiptList({
   commit: Commit;
   show: 'school' | 'month' | 'both';
 }) {
+  const { formatCents } = useAmounts();
   const [editing, setEditing] = useState<SchoolPayment | null>(null);
   const [removing, setRemoving] = useState<SchoolReceipt | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -196,6 +197,7 @@ export function SchoolChargeList({
   commit: Commit;
   show: 'school' | 'month' | 'both';
 }) {
+  const { formatCents } = useAmounts();
   const [paying, setPaying] = useState<SchoolCharge | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   return (
@@ -288,6 +290,7 @@ export function SchoolIncome({
   month: string;
   today: string;
 }) {
+  const { formatCents } = useAmounts();
   const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const charges = schoolChargesForMonth(

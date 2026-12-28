@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
-import { useNavigation } from './navigation';
+import { useNavigation } from './navigationContext';
 import { hrefOf, type Route } from './routes';
 
 type Props = Omit<ComponentPropsWithoutRef<'a'>, 'href'> & { to: Route };

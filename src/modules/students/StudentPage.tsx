@@ -1,6 +1,6 @@
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
-import { useNavigation } from '../../app/navigation';
+import { useNavigation } from '../../app/navigationContext';
 import { STUDENT_TABS, type StudentTab } from '../../app/routes';
 import type { Commit } from '../../app/useAppState';
 import { StudentBilling } from '../billing/StudentBilling';

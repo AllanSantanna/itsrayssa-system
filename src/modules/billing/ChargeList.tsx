@@ -13,7 +13,7 @@ import { Checkbox } from '../../shared/components/Checkbox';
 import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { Notice } from '../../shared/components/Notice';
 import { formatDate, formatMonth } from '../../shared/dates/civilDate';
-import { formatCents } from '../../shared/money/money';
+import { useAmounts } from '../../shared/money/useAmounts';
 import { ChargeBadge } from './ChargeBadge';
 import type { Charge } from './model';
 import { PaymentDialog } from './PaymentDialog';
@@ -32,6 +32,7 @@ export function ChargeList({
   /** `student`: linha mostra o aluno; `month`: mostra o mês (ficha do aluno). */
   show: 'student' | 'month' | 'both';
 }) {
+  const { formatCents } = useAmounts();
   const [paying, setPaying] = useState<Charge | null>(null);
   const [undoing, setUndoing] = useState<Charge | null>(null);
   const [message, setMessage] = useState<string | null>(null);

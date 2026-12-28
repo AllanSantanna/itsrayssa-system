@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import { AppLink } from '../../app/AppLink';
 import { deleteReport, saveReport } from '../../app/commands';
-import { useNavigation } from '../../app/navigation';
+import { useNavigation } from '../../app/navigationContext';
 import type { Route } from '../../app/routes';
 import type { Commit } from '../../app/useAppState';
 import { lessonsDone, lessonsOfStudent } from '../curriculum/model';
