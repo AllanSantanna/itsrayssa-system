@@ -264,4 +264,22 @@ export const releases: readonly Release[] = [
       },
     ],
   },
+  {
+    id: '2026-12-30',
+    version: '1.4.0',
+    groups: [
+      {
+        title: 'Financeiro',
+        items: [
+          {
+            id: 'advance-payments',
+            title: 'Pagamento antecipado',
+            description:
+              'O aluno pagou meses à frente? Na aba Financeiro da ficha dele, informe quantos meses e o valor total.',
+            icon: 'calendar',
+          },
+        ],
+      },
+    ],
+  },
 ];
