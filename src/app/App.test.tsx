@@ -13,6 +13,7 @@ import type { StateRepository } from '../shared/storage/stateRepository';
 import {
   addDays,
   addMonths,
+  addMonthsToMonth,
   monthOf,
   todayIso,
 } from '../shared/dates/civilDate';
@@ -825,6 +826,64 @@ describe('financeiro', () => {
     stored = await repository.load();
     if (stored.status !== 'loaded') throw new Error('Dados não gravados.');
     expect(stored.data.vacations).toEqual([]);
+  });
+
+  it('registra pagamento antecipado de vários meses pela ficha', async () => {
+    const repository = await seeded({ students });
+    await renderApp(repository, '/alunos/bea/financeiro');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Pagamento antecipado' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Registrar pagamento antecipado',
+      hidden: true,
+    });
+    const field = (name: string) => within(dialog).getByLabelText(name);
+    const months = field('Quantos meses?');
+    const confirm = () =>
+      fireEvent.submit(
+        within(dialog).getByRole('form', {
+          name: 'Registrar pagamento antecipado',
+          hidden: true,
+        }),
+      );
+
+    fireEvent.change(months, { target: { value: '0' } });
+    confirm();
+    expect(
+      await within(dialog).findByText(/^Informe a quantidade de meses/),
+    ).toBeInTheDocument();
+
+    // O total sugerido acompanha a quantidade; a professora aplica o desconto.
+    fireEvent.change(months, { target: { value: '2' } });
+    expect(field('Valor total recebido')).toHaveValue(
+      formatCents(students[1]!.monthlyFeeCents * 2),
+    );
+    fireEvent.change(field('Valor total recebido'), {
+      target: { value: '70000' },
+    });
+    confirm();
+    expect(
+      await screen.findByText(
+        /^Pagamento antecipado de Bea Exemplo registrado/,
+      ),
+    ).toBeInTheDocument();
+
+    const stored = await repository.load();
+    if (stored.status !== 'loaded') throw new Error('Esperava dados gravados.');
+    expect(stored.data.payments).toEqual(
+      [1, 2].map((offset) =>
+        expect.objectContaining({
+          studentId: 'bea',
+          month: addMonthsToMonth(month, offset),
+          amountCents: 35000,
+          paidOn: todayIso(),
+        }),
+      ),
+    );
+    expect(
+      screen.getAllByRole('button', { name: /^Desfazer pagamento:/ }),
+    ).toHaveLength(2);
   });
 
   it('mostra o gráfico de ganhos com tabela', async () => {

@@ -28,6 +28,18 @@ export function centsToDecimal(cents: number): string {
 }
 
 /**
+ * Divide um total em `parts` parcelas iguais; os centavos que sobram ficam
+ * nas primeiras (`100` em 3 → 34, 33, 33). A soma é sempre o total.
+ */
+export function splitCents(total: number, parts: number): number[] {
+  const base = Math.floor(total / parts);
+  const rest = total % parts;
+  return Array.from({ length: parts }, (_, index) =>
+    index < rest ? base + 1 : base,
+  );
+}
+
+/**
  * Máscara de digitação: os dígitos preenchem da direita para a esquerda
  * (`1`, `12`, `125` → R$ 0,01, R$ 0,12, R$ 1,25). Sem dígitos, `null`.
  */
