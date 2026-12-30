@@ -12,7 +12,12 @@ import { Button } from '../../shared/components/Button';
 import { Checkbox } from '../../shared/components/Checkbox';
 import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { Notice } from '../../shared/components/Notice';
-import { formatDate, formatMonth } from '../../shared/dates/civilDate';
+import {
+  formatDate,
+  formatMonth,
+  monthOf,
+  todayIso,
+} from '../../shared/dates/civilDate';
 import { useAmounts } from '../../shared/money/useAmounts';
 import { ChargeBadge } from './ChargeBadge';
 import type { Charge } from './model';
@@ -189,8 +194,10 @@ export function ChargeList({
         >
           <p>
             O registro do pagamento de {undoing.student.name} referente a{' '}
-            {formatMonth(undoing.month)} será apagado, e a mensalidade volta a
-            ficar em aberto.
+            {formatMonth(undoing.month)} será apagado, e a mensalidade{' '}
+            {undoing.month > monthOf(todayIso())
+              ? 'só volta a aparecer quando o mês chegar.'
+              : 'volta a ficar em aberto.'}
           </p>
         </ConfirmDialog>
       )}

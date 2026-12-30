@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  advanceMonths,
   billingMonths,
   chargesForMonth,
   chargesOfStudent,
@@ -60,6 +61,7 @@ import {
   deleteStudent,
   deleteTimeOff,
   saveTimeOff,
+  recordAdvancePayment,
   recordPayment,
   renewContract,
   setRenewal,
@@ -389,6 +391,74 @@ describe('mensalidades', () => {
     data = setVacation(data, student.id, '2026-10', true);
     data = setVacation(data, student.id, '2026-10', false);
     expect(data.vacations).toEqual([]);
+  });
+
+  it('oferece para antecipar só meses futuros, sem pagamento nem férias', () => {
+    // Contrato de setembro de 2026 a fevereiro de 2027.
+    const own = makeStudent({ contractStart: '2026-09-01', contractMonths: 6 });
+    let data = saveStudent(createInitialData(), own);
+    expect(advanceMonths(own, data, today)).toEqual(['2027-01', '2027-02']);
+    expect(advanceMonths(own, data, '2027-02-10')).toEqual([]);
+    expect(advanceMonths({ ...own, status: 'inactive' }, data, today)).toEqual(
+      [],
+    );
+    data = setVacation(data, own.id, '2027-01', true);
+    expect(advanceMonths(own, data, today)).toEqual(['2027-02']);
+
+    // Contrato que ainda não começou: a partir do mês de início.
+    const upcoming = { ...own, contractStart: '2027-03-01', contractMonths: 2 };
+    expect(advanceMonths(upcoming, data, today)).toEqual([
+      '2027-03',
+      '2027-04',
+    ]);
+
+    // Sem contrato: até 12 meses à frente, só se gera mensalidade.
+    const loose = { ...own, hasContract: false, billingStart: '2026-10-01' };
+    expect(advanceMonths(loose, createInitialData(), today)).toEqual([]);
+    const monthly = advanceMonths(
+      { ...loose, chargesMonthly: true },
+      createInitialData(),
+      today,
+    );
+    expect(monthly).toHaveLength(12);
+    expect(monthly[0]).toBe('2027-01');
+    expect(monthly.at(-1)).toBe('2027-12');
+  });
+
+  it('pagamento antecipado quita cada mês e divide o total sem perder centavos', () => {
+    let data = saveStudent(createInitialData(), student);
+    data = recordAdvancePayment(data, {
+      studentId: student.id,
+      months: ['2027-01', '2027-02', '2027-03'],
+      totalCents: 100000,
+      paidOn: today,
+      invoiceIssued: false,
+    });
+    expect(isAppData(data)).toBe(true);
+    expect(
+      data.payments.map(({ month, amountCents, paidOn }) => [
+        month,
+        amountCents,
+        paidOn,
+      ]),
+    ).toEqual([
+      ['2027-01', 33334, today],
+      ['2027-02', 33333, today],
+      ['2027-03', 33333, today],
+    ]);
+    // Quando o mês chega, já está pago e não vira atraso.
+    const january = chargesForMonth(
+      data.students,
+      data,
+      '2027-01',
+      '2027-01-31',
+    );
+    expect(january.map((charge) => charge.status)).toEqual(['paid']);
+    expect(
+      openCharges(data.students, data, '2027-03-31').map(
+        (charge) => charge.month,
+      ),
+    ).toEqual(['2026-10', '2026-11', '2026-12']);
   });
 
   it('registrar de novo o mesmo mês substitui, sem duplicar', () => {
