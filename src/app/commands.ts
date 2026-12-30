@@ -16,6 +16,7 @@ import {
   type Student,
   type StudentStatus,
 } from '../modules/students/model';
+import { splitCents } from '../shared/money/money';
 import { newId } from '../shared/validation';
 import type { AppData } from './appState';
 
@@ -195,6 +196,40 @@ export function recordPayment(
       payment.month,
     ),
   };
+}
+
+/**
+ * Registra um pagamento que cobre vários meses: um registro por mês, com o
+ * total dividido entre eles e a mesma data.
+ */
+export function recordAdvancePayment(
+  data: AppData,
+  {
+    studentId,
+    months,
+    totalCents,
+    paidOn,
+    invoiceIssued,
+  }: {
+    studentId: string;
+    months: readonly string[];
+    totalCents: number;
+    paidOn: string;
+    invoiceIssued: boolean;
+  },
+): AppData {
+  const amounts = splitCents(totalCents, months.length);
+  return months.reduce(
+    (state, month, index) =>
+      recordPayment(state, {
+        studentId,
+        month,
+        amountCents: amounts[index]!,
+        paidOn,
+        invoiceIssued,
+      }),
+    data,
+  );
 }
 
 function withoutVacation(

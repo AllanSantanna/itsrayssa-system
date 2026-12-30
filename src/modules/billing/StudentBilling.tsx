@@ -1,14 +1,21 @@
+import { useState } from 'react';
 import type { AppData } from '../../app/appState';
 import type { Commit } from '../../app/useAppState';
 import type { Student } from '../students/model';
+import { Button } from '../../shared/components/Button';
 import { EmptyState } from '../../shared/components/EmptyState';
+import { Notice } from '../../shared/components/Notice';
 import { StatCard } from '../../shared/components/StatCard';
 import { todayIso } from '../../shared/dates/civilDate';
 import { useAmounts } from '../../shared/money/useAmounts';
+import { AdvancePaymentDialog } from './AdvancePaymentDialog';
 import { ChargeList } from './ChargeList';
-import { chargesOfStudent, monthTotals } from './model';
+import { advanceMonths, chargesOfStudent, monthTotals } from './model';
 
-/** Aba Financeiro da ficha: mensalidades do contrato, pagas e em aberto. */
+/**
+ * Aba Financeiro da ficha: mensalidades do contrato, pagas e em aberto, e o
+ * registro de pagamento antecipado de meses futuros.
+ */
 export function StudentBilling({
   data,
   commit,
@@ -19,7 +26,11 @@ export function StudentBilling({
   student: Student;
 }) {
   const { formatCents } = useAmounts();
-  const charges = chargesOfStudent(student, data, todayIso());
+  const [advancing, setAdvancing] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const today = todayIso();
+  const charges = chargesOfStudent(student, data, today);
+  const payable = advanceMonths(student, data, today);
   const totals = monthTotals(charges);
   const invoices = charges.filter((charge) => charge.invoicePending).length;
   return (
@@ -51,7 +62,25 @@ export function StudentBilling({
         />
       </dl>
       <section className="card" aria-labelledby="student-charges">
-        <h2 id="student-charges">Mensalidades</h2>
+        <div className="card__header">
+          <h2 id="student-charges">Mensalidades</h2>
+          {payable.length > 0 && (
+            <Button
+              icon="plus"
+              onClick={() => {
+                setMessage(null);
+                setAdvancing(true);
+              }}
+            >
+              Pagamento antecipado
+            </Button>
+          )}
+        </div>
+        {message && (
+          <Notice tone="success" live>
+            {message}
+          </Notice>
+        )}
         {charges.length === 0 ? (
           <EmptyState icon="wallet" title="Nenhuma mensalidade até agora">
             {student.status === 'inactive'
@@ -66,6 +95,17 @@ export function StudentBilling({
           <ChargeList charges={charges} commit={commit} show="month" />
         )}
       </section>
+      {advancing && (
+        <AdvancePaymentDialog
+          student={student}
+          months={payable}
+          commit={commit}
+          onClose={(saved) => {
+            setAdvancing(false);
+            setMessage(saved);
+          }}
+        />
+      )}
     </div>
   );
 }

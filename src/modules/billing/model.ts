@@ -1,4 +1,5 @@
 import {
+  addMonths,
   dayInMonth,
   isIsoDate,
   isIsoMonth,
@@ -86,6 +87,30 @@ export function billingMonths(student: Student, today: string): string[] {
       : [];
   const last = [monthOf(contractEnd(student)), monthOf(today)].sort()[0]!;
   return monthsBetween(monthOf(student.contractStart), last);
+}
+
+/** Até quantos meses à frente o aluno sem data de fim pode antecipar. */
+export const MAX_ADVANCE_MONTHS = 12;
+
+/**
+ * Meses futuros que o aluno pode pagar antecipado, em ordem: depois do mês
+ * atual, ainda sem pagamento nem férias. Com contrato, até o mês do fim dele;
+ * sem contrato, até `MAX_ADVANCE_MONTHS` à frente.
+ */
+export function advanceMonths(
+  student: Student,
+  ledger: Ledger,
+  today: string,
+): string[] {
+  const until = student.hasContract
+    ? contractEnd(student)
+    : addMonths(today, MAX_ADVANCE_MONTHS);
+  const paid = paymentIndex(ledger.payments);
+  const vacations = vacationIndex(ledger.vacations);
+  return billingMonths(student, until).filter((month) => {
+    const key = `${student.id}|${month}`;
+    return month > monthOf(today) && !paid.has(key) && !vacations.has(key);
+  });
 }
 
 function chargeOf(
